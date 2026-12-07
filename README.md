@@ -1,62 +1,78 @@
-# 🐾 PawHouse · Nhà Chó Mèo
+# 🐾 PawHouse · Pixel
 
-Căn phòng ấm áp có 5 bé chó mèo tự sinh hoạt, cùng máy phát **piano cổ điển** để đọc sách hay học bài.
-Web tĩnh HTML/CSS/JS thuần, không thư viện, không file ảnh hay nhạc: mọi thứ vẽ bằng canvas, nhạc tổng hợp bằng Web Audio. Chạy được ngay trên **GitHub Pages**.
+A calm, pixel-art place to study: a cosy room with five cats and dogs, **13 painterly nature scenes**,
+and a music player with classical piano, US/UK lofi, oldies and Russian music.
+Pure HTML/CSS/JS — no build step, no images, no audio files. Everything is drawn and synthesized in code.
 
-## Các bé
-| Tên | Loài | Tính cách |
+## 🗺️ Scenes (🗺️ Scenes button)
+Rendered at low resolution with soft posterization and light dithering, then upscaled without smoothing.
+Each scene uses aerial perspective, rim light, mist, light rays, water reflections and colour grading,
+and has a small story element and a short caption. All motion is slowed down for a quiet, unhurried feel.
+
+| Scene | What happens | Nature sounds (random) |
 |---|---|---|
-| Mướp | mèo mướp cam | ham ăn, mê cuộn len |
-| Mun | mèo mun mặc "tuxedo" | lạnh lùng, đêm mới quậy |
-| Xám | mèo xám mắt xanh | nhỏ nhất nhà |
-| Bơ | cún Shiba đuôi cuộn | mê nhặt bóng |
-| Lạc | cún Corgi chân ngắn | tai to, hay vẫy đuôi |
+| 🏠 Pet House | Five cats and dogs, day/night by real time | pet sounds |
+| 🏖️ Golden Hour Beach | Slow waves, sun path on the sea, a sailboat, lighthouse | waves, gulls, wind |
+| ⛰️ Cliffside at Dusk | Someone sits at the edge as the sun sets | wind, distant waves, gulls |
+| 🌲 Morning Forest | Light rays, drifting mist, a grazing deer | birds, woodpecker, leaves, stream |
+| 🌌 Under the Milky Way | Galaxy, shooting stars, tent and campfire | crickets, owl, crackling fire |
+| 🌠 Northern Lights | Aurora over a frozen lake, a lit cabin | wind, wolf, cracking ice, owl |
+| 🌾 Wheat Fields at Sunset | Windmill, lone oak, a train passing far away | wind, cicadas, birds |
+| 🌷 Spring Meadow | Bench under a blossom tree, wildflowers | bees, birds, wind |
+| 🌸 Sakura Stream | Wooden bridge, stone lantern, falling petals | stream, birds, wind chimes |
+| 🌧️ Rainy Lake | Rain, ripples, lantern on the dock, distant lightning | rain, frogs, drips, thunder |
+| ❄️ Snowy Cabin | Moonlight, warm windows, a fox passing by | wind, fire, owl |
+| 🏞️ Mountain Lake at Dawn | Mirror lake, mist, a canoe, jumping fish | loon, splash, birds, frogs |
+| 🏜️ Desert Moonrise | Huge moon, dunes, a camel caravan | wind, coyote, crickets |
+| 💧 Waterfall at Twilight | Falling water, rising spray, fireflies | water, crickets, frogs |
 
-Các bé tự đi dạo, ngồi, liếm lông, vẫy đuôi, chạy loạn, đi ăn khi đói, về ổ ngủ khi mệt hoặc khi trời tối (đồng hồ và cửa sổ theo giờ thật).
+Nature sounds are synthesized with Web Audio and play **sparsely and randomly** at low volume,
+with their own 🌿 toggle and volume slider so they never drown out the music.
 
-## Tương tác
-- 🖐️ **Vuốt ve**: bấm vào bé để vuốt ve, bé thả tim, mèo kêu grừ, cún sủa
-- 🎾 **Ném bóng**: cún chạy nhặt rồi mang về
-- 🔴 **Laser**: rê chuột trên sàn, mèo vồ theo
-- 🧶 **Cuộn len**: mèo đánh cuộn len lăn khắp phòng
-- 🐟 **Cho ăn**: đổ đầy bát, bé nào đói sẽ chạy tới
-- 🕰️ **Ánh sáng** tự động, ngày hoặc đêm · 💡 bật/tắt đèn · 🔈 bật/tắt tiếng kêu
-- 📣 **Gọi** bé lại gần · bảng chỉ số 🍖 đói / 😊 vui / ⚡ năng lượng (tự lưu)
-- 📖 **Chế độ học**: các bé đi ngủ, phòng dịu lại, nhạc tự bật, hẹn giờ 25 phút, xong có chuông báo
+## 🦊 Wildlife
+Every so often an animal that belongs to the scene wanders in and lives a small moment of its own, then leaves.
+One story at a time with long quiet gaps in between; a shuffled bag per scene means the same story never plays twice in a row,
+and each story also varies its direction, position and timing.
 
-## 🎵 Thư viện nhạc (nút 🎼)
-| Tab | Nội dung | Nguồn |
+| Scene | Visitors |
+|---|---|
+| 🏖️ Beach | crab digs into the sand · gull lands and pecks · sea turtle crawls to the surf · dolphins arc offshore · sandpipers chase the waves |
+| ⛰️ Cliffside | mountain goat stands by the watcher · rabbit keeps them company · eagle circles · a whale spouts and dives |
+| 🌲 Forest | squirrel climbs a tree to eat · fox pounces on a mouse · hedgehog curls into a ball · two rabbits (one on watch) · robin sings on the log |
+| 🌌 Milky Way | fox sleeps by the fire · owl perches on the lone tree · bats · hedgehog by the tent · deer on the ridge |
+| 🌠 Northern Lights | arctic fox watches the sky then dives into snow · reindeer herd · wolf howls · snowy owl · white hare |
+| 🌾 Wheat Fields | rabbit pops out of the wheat · deer bounds across · hawk hovers and dives · fox naps in the sun |
+| 🌷 Spring Meadow | bluebird sings on the bench · hedgehog sniffs flowers · doe and fawn graze · rabbit and baby |
+| 🌸 Sakura Stream | heron fishes · cat grooms on the bridge · sparrows scatter · koi leap |
+| 🌧️ Rainy Lake | frog croaks on a lily pad · duck family · heron shakes off the rain · otter floats and dives |
+| ❄️ Snowy Cabin | white hare · deer drawn to the window light · cardinal puffs up on the fence · fox dives for mice · snowy owl |
+| 🏞️ Mountain Lake | loon calls and dives · deer drinks at the dock · mallard pair · beaver tows a branch · heron skims the water |
+| 🏜️ Desert | fennec fox digs · roadrunner sprints · jackrabbit leaps · coyote calls to the moon · owl on the cactus |
+| 💧 Waterfall | heron fishes · raccoon washes its paws · otter plays · bats leave at dusk · deer drinks |
+
+## 🎵 Music library (🎼 button)
+| Tab | Content | Source (free, no API key) |
 |---|---|---|
-| 🎹 **Piano** | 8 bài cổ điển, mỗi bài ~2.5–4.5 phút (lặp có biến tấu): Gymnopédie No.1, Moonlight Sonata I, Prelude in C (Bach), Für Elise, Canon in D, Minuet in G, Ode to Joy, Ah! vous dirai-je Maman | Offline: tác phẩm public domain, bản phối tự soạn, tiếng đàn tổng hợp Web Audio |
-| | + Piano online | Audius |
-| 🌙 **Lofi chill** | 10 bài **Lofi Việt tự sáng tác** (~4.5–5.5 phút): Mưa Phố Cổ, Cà Phê Sáng Hà Nội, Đêm Sài Gòn, Hoàng Hôn Hồ Tây, Đèn Lồng Hội An, Sương Sớm Đà Lạt, Gió Đồng Quê, Chuyến Tàu Đêm Bắc Nam, Mùa Hạ Cuối Cùng, Ban Công Tầng Ba | Offline: sinh bằng thuật toán (hợp âm jazz, ngũ cung Bắc/Nam, trống lofi, tiếng đĩa than, tiếng mưa) |
-| | + Lofi chill online | Audius (tìm "lofi việt", "lofi vietnam", "lo-fi chill", trending Lo-Fi) |
-| 🇻🇳 **Nhạc trẻ** | 26 bài V-pop/lofi gợi ý (Dự Báo Thời Tiết Hôm Nay Mưa, Chàng Trai Bất Tử, Có Hẹn Với Thanh Xuân, Đi Về Nhà, Lạ Lùng, Nàng Thơ, 3107…) → mở bản lofi trên YouTube / Spotify / Zing MP3. **Dán link YouTube** (video/playlist) để phát ngay trong PawHouse qua trình phát nhúng chính thức | Không lưu nhạc có bản quyền |
-| 🔎 **Tìm kiếm** | Tìm bài/nghệ sĩ/thể loại trong nhạc offline + Audius | |
+| 🎹 Piano | 8 offline classical pieces + online piano | Web Audio · Audius |
+| 🌙 Lofi | 10 offline US/UK-style lofi tracks + lofi hip hop / chillhop + 24/7 lofi radio | Audius · Radio Browser |
+| 📻 Oldies | Old 78rpm records (US/UK) + US/UK oldies radio | Internet Archive · Radio Browser |
+| 🇷🇺 Russian | Russian lofi, Russian retro/lofi radio, Russian records | Audius · Radio Browser · Internet Archive |
+| 🔎 Search | Offline music + Audius | |
 
-**Audius** (`api.audius.co`) là kho nhạc mở, miễn phí, không cần API key. Bài do chính nghệ sĩ đăng và cho phép phát trực tuyến.
-Bài V-pop hay lofi Việt nổi tiếng thường **không có** trên Audius vì vướng bản quyền, nên kết quả "lofi việt" tuỳ vào những gì nghệ sĩ tự đăng.
-Mất mạng thì nhạc offline vẫn chạy bình thường.
+Radio stations are live streams (LIVE, no seeking). On HTTPS hosting only HTTPS streams are listed.
+Offline piano and lofi keep working without a connection. Titles from online sources appear in their original language.
 
-Điều khiển: ▶/⏸ (phím **Space**), ⏮ ⏭, tua, âm lượng, 🔁 lần lượt / 🔂 lặp 1 bài / 🔀 ngẫu nhiên, ⏹ **Tắt nhạc**.
-
-## Deploy GitHub Pages
-```bash
-git init && git add . && git commit -m "PawHouse 🐾"
-git branch -M main
-git remote add origin https://github.com/<user>/pawhouse.git
-git push -u origin main
+## Structure
 ```
-Settings › Pages › *Deploy from a branch* › `main` / `/ (root)` → `https://<user>.github.io/pawhouse/`
-
-Chạy thử cục bộ: mở `index.html` bằng Live Server hoặc mở trực tiếp file.
-Trình duyệt chỉ cho phát âm thanh sau khi người dùng bấm một lần (bấm ▶ hoặc vuốt ve một bé).
-
-## Cấu trúc
+index.html          UI + controls
+assets/style.css    pixel UI
+assets/pixel.js     pixel renderer (low resolution, palette / posterize, dithering)
+assets/room.js      room, pet AI, toys, lighting
+assets/scenes.js    13 painterly nature scenes
+assets/wildlife.js  scene wildlife: pixel sprites, behaviour scripts, scheduler
+assets/ambient.js   random nature sounds (Web Audio)
+assets/music.js     piano + synthesized lofi + Audius + Radio Browser + Internet Archive + player
 ```
-index.html          giao diện + điều khiển
-assets/style.css    giao diện
-assets/room.js      căn phòng, AI chó mèo, đồ chơi, ánh sáng
-assets/vpop.js      tab Nhạc trẻ + trình phát YouTube nhúng
-assets/music.js     piano + lofi tự sáng tác + bộ tổng hợp + Audius + trình phát
-```
+
+## Deploy
+Push to a GitHub repository and enable **GitHub Pages** (branch `main`, folder `/root`). No build needed.

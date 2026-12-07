@@ -1,141 +1,174 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PawHouse · Nhà Chó Mèo 🐾</title>
-<meta name="description" content="Căn phòng ấm áp với chó mèo dễ thương: vuốt ve, ném bóng, đèn laser, cho ăn, và nhạc piano cổ điển để đọc sách, học bài.">
+<title>PawHouse · Pixel 🐾</title>
+<meta name="description" content="A pixel-art room with cats and dogs plus calm nature scenes (beach, cliffs, forest, stars, aurora…) and piano, lofi, US/UK oldies and Russian music for studying.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<canvas id="room" aria-label="Căn phòng có các bé chó mèo"></canvas>
+<canvas id="room" aria-label="Pixel room and nature scenes"></canvas>
 
 <div class="top">
-  <div class="brand glass"><span style="font-size:24px">🐾</span><div><b>Paw<i>House</i></b><small>Nhà chó mèo · nhạc piano để học</small></div></div>
-  <div class="tools glass" role="toolbar" aria-label="Công cụ">
-    <button data-t="hand" class="on" title="Bấm vào bé để vuốt ve"><span>🖐️</span><em>Vuốt ve</em></button>
-    <button data-t="ball" title="Bấm xuống sàn để ném bóng cho cún"><span>🎾</span><em>Ném bóng</em></button>
-    <button data-t="laser" title="Rê chuột trên sàn, mèo sẽ đuổi theo"><span>🔴</span><em>Laser</em></button>
-    <button data-t="yarn" title="Thả cuộn len cho mèo"><span>🧶</span><em>Cuộn len</em></button>
+  <div class="brand glass"><span style="font-size:22px">🐾</span><div><b>Paw<i>House</i></b><small id="sub">Cats & dogs · pixel</small></div></div>
+  <div class="tools glass" role="toolbar" aria-label="Tools">
+    <button id="scn" title="Choose a scene"><span>🗺️</span><em>Scenes</em></button>
     <i class="sep"></i>
-    <button id="feed" title="Đổ đầy bát thức ăn"><span>🐟</span><em>Cho ăn</em></button>
-    <button id="light" title="Ánh sáng: tự động theo giờ / ngày / đêm"><span>🕰️</span><em>Tự động</em></button>
-    <button id="lamp" title="Bật/tắt đèn cây"><span>💡</span><em>Đèn</em></button>
-    <button id="sfx" title="Âm thanh chó mèo"><span>🔈</span><em>Tiếng kêu</em></button>
+    <button data-t="hand" class="on room-only" title="Click a pet to pet it"><span>🖐️</span><em>Pet</em></button>
+    <button data-t="ball" class="room-only" title="Click the floor to throw a ball for the dogs"><span>🎾</span><em>Ball</em></button>
+    <button data-t="laser" class="room-only" title="Move the mouse over the floor, the cats will chase it"><span>🔴</span><em>Laser</em></button>
+    <button data-t="yarn" class="room-only" title="Drop a ball of yarn for the cats"><span>🧶</span><em>Yarn</em></button>
+    <button id="feed" class="room-only" title="Fill the food bowls"><span>🐟</span><em>Feed</em></button>
+    <button id="light" class="room-only" title="Lighting: auto by time / day / night"><span>🕰️</span><em>Auto</em></button>
+    <button id="lamp" class="room-only" title="Toggle the floor lamp"><span>💡</span><em>Lamp</em></button>
+    <button id="sfx" class="room-only" title="Pet sounds"><span>🔈</span><em>Pet sounds</em></button>
+    <button id="amb" class="scene-only" title="Nature sounds (random)"><span>🌿</span><em>Nature</em></button>
     <i class="sep"></i>
-    <button id="focus" title="Chế độ học: các bé đi ngủ, phòng dịu lại, bật nhạc + hẹn giờ 25 phút"><span>📖</span><em>Chế độ học</em></button>
+    <button id="focus" title="Focus mode: music + 25-minute timer"><span>📖</span><em>Focus</em></button>
   </div>
   <div class="chip glass focusbar" id="fbar">⏳ <span id="ftime">25:00</span></div>
 </div>
 
-<aside class="pets glass" id="pets" aria-label="Các bé"><h3>Các bé <button id="pmin" title="Thu gọn">➖</button></h3><div id="plist"></div></aside>
+<aside class="pets glass room-only" id="pets" aria-label="Pets"><h3>Pets <button id="pmin" title="Collapse">➖</button></h3><div id="plist"></div></aside>
 
-<div class="hint" id="hint">🖐️ Bấm vào bé để vuốt ve · 🎾 ném bóng cho cún · 🔴 rê laser cho mèo · 📖 bật chế độ học để nghe piano</div>
+<div class="scenes glass" id="scenes" role="dialog" aria-label="Choose a scene">
+  <div class="lib-top"><b class="ttl">🗺️ Scenes</b><button id="scx" class="x" title="Close">✕</button></div>
+  <div class="sgrid" id="sgrid"></div>
+  <div class="ambrow"><span>🌿 Nature sounds</span><input type="range" id="ambvol" min="0" max="100" aria-label="Nature volume"><button id="ambtest" class="mini">▶ Preview</button></div>
+</div>
 
-<div class="lib glass" id="list" role="dialog" aria-label="Thư viện nhạc">
-  <div class="lib-top"><div class="tabs" role="tablist"><button data-tab="piano" class="on">🎹 Piano</button><button data-tab="lofi">🌙 Lofi chill</button><button data-tab="vpop">🇻🇳 Nhạc trẻ</button><button data-tab="search">🔎 Tìm kiếm</button></div><button id="libx" class="x" title="Đóng">✕</button></div>
-  <div class="sbox"><span>🔎</span><input id="q" type="search" placeholder="Tìm bài hát, nghệ sĩ… (lofi việt, piano, chill…)" autocomplete="off"><button id="qgo">Tìm</button></div>
+<div class="hint glass" id="hint">🗺️ Open <b>Scenes</b> to visit the beach, cliffs, forest, stars, aurora… · 🎼 opens the music library</div>
+
+<div class="lib glass" id="list" role="dialog" aria-label="Music library">
+  <div class="lib-top"><div class="tabs" role="tablist"><button data-tab="piano" class="on">🎹 Piano</button><button data-tab="lofi">🌙 Lofi</button><button data-tab="oldies">📻 Oldies</button><button data-tab="ru">🇷🇺 Russian</button><button data-tab="search">🔎 Search</button></div><button id="libx" class="x" title="Close">✕</button></div>
+  <div class="sbox"><span>🔎</span><input id="q" type="search" placeholder="Search songs, artists… (lofi, piano, jazz…)" autocomplete="off"><button id="qgo">Search</button></div>
   <div class="chips" id="chips"></div>
   <div id="tracks" class="tracks"></div>
-  <div class="modes"><button data-m="all">🔁 Lần lượt</button><button data-m="one">🔂 Lặp 1 bài</button><button data-m="shuffle">🔀 Ngẫu nhiên</button><button class="off" id="off">⏹ Tắt nhạc</button></div>
+  <div class="modes"><button data-m="all">🔁 In order</button><button data-m="one">🔂 Repeat one</button><button data-m="shuffle">🔀 Shuffle</button><button class="off" id="off">⏹ Stop music</button></div>
 </div>
 
 <div class="player glass" id="player">
   <div class="disc" id="disc" aria-hidden="true"></div>
   <div class="np"><div class="tt"><b id="title">—</b><small id="comp"></small></div>
-    <div class="prog"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Tua"><span id="dur">0:00</span></div></div>
-  <div class="ctl"><button id="prev" title="Bài trước">⏮</button><button id="pp" class="pp" title="Phát / tạm dừng (phím cách)">▶</button><button id="next" title="Bài tiếp">⏭</button><button id="lbtn" title="Thư viện nhạc: piano · lofi · tìm kiếm">🎼</button></div>
-  <div class="vol"><button id="mute" style="all:unset;cursor:pointer" title="Tắt tiếng">🔊</button><input type="range" id="vol" min="0" max="100" value="60" aria-label="Âm lượng"></div>
+    <div class="prog"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek"><span id="dur">0:00</span></div></div>
+  <div class="ctl"><button id="prev" title="Previous">⏮</button><button id="pp" class="pp" title="Play / pause (Space)">▶</button><button id="next" title="Next">⏭</button><button id="lbtn" title="Music library">🎼</button></div>
+  <div class="vol"><button id="mute" style="all:unset;cursor:pointer" title="Mute">🔊</button><input type="range" id="vol" min="0" max="100" value="60" aria-label="Volume"></div>
 </div>
 
 <div class="toast glass" id="toast"></div>
+<div class="caption" id="cap"><b id="capt"></b><i id="capl"></i></div>
 
+<script src="assets/pixel.js"></script>
 <script src="assets/music.js"></script>
+<script src="assets/scenes.js"></script>
+<script src="assets/wildlife.js"></script>
+<script src="assets/ambient.js"></script>
 <script src="assets/room.js"></script>
-<script src="assets/vpop.js"></script>
 <script>
 (function(){
-  const $=id=>document.getElementById(id),M=PawMusic,R=PawRoom;
+  const $=id=>document.getElementById(id),M=PawMusic,R=PawRoom,AMB=PawAmbient;
   const toast=(t)=>{const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)};
   const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-  /* ---- công cụ ---- */
-  const TOOL_TIP={hand:'🖐️ Bấm vào bé để vuốt ve',ball:'🎾 Bấm xuống sàn để ném bóng — cún sẽ nhặt về',laser:'🔴 Rê chuột trên sàn — mèo sẽ vồ theo',yarn:'🧶 Bấm xuống sàn để thả cuộn len cho mèo'};
+  /* ---- scenes ---- */
+  const SCN=[{id:'room',name:'Pet House',emoji:'🏠',desc:'Five cats and dogs living their best life',line:''},...PawScenes.list];
+  let capT;function caption(s){const c=$('cap');$('capt').textContent=s.emoji+'  '+s.name;$('capl').textContent=s.line||s.desc;c.classList.remove('show');void c.offsetWidth;c.classList.add('show');clearTimeout(capT);capT=setTimeout(()=>c.classList.remove('show'),7500)}
+  function setScene(id,quiet){R.scene(id);const s=SCN.find(x=>x.id===id)||SCN[0];document.body.classList.toggle('outdoor',id!=='room');
+    $('sub').textContent=id==='room'?'Cats & dogs · pixel':s.emoji+' '+s.name;AMB.scene(id);
+    $('sgrid').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===id));if(!quiet)caption(s)}
+  $('sgrid').innerHTML=SCN.map(s=>`<button data-s="${s.id}"><span>${s.emoji}</span><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`).join('');
+  $('sgrid').onclick=e=>{const b=e.target.closest('[data-s]');if(b){try{const c=M.ctx();c.state==='suspended'&&c.resume()}catch(_){}setScene(b.dataset.s)}};
+  const openScn=v=>{$('scenes').classList.toggle('open',v);$('scn').classList.toggle('on',v)};
+  $('scn').onclick=e=>{e.stopPropagation();openScn(!$('scenes').classList.contains('open'))};$('scx').onclick=()=>openScn(false);
+  $('ambvol').value=AMB.vol*100;$('ambvol').oninput=e=>AMB.vol=e.target.value/100;
+  $('ambtest').onclick=()=>{const id=R.G.scene==='room'?'forest':R.G.scene;AMB.preview(id)};
+  const setAmb=v=>{AMB.on=v;$('amb').innerHTML=`<span>${v?'🌿':'🔇'}</span><em>Nature</em>`;$('amb').classList.toggle('on',v)};setAmb(AMB.on);
+  $('amb').onclick=()=>{setAmb(!AMB.on);toast(AMB.on?'🌿 Nature sounds on (random, quiet)':'🔇 Nature sounds off')};
+  setScene(R.G.scene,true);
+
+  /* ---- tools ---- */
+  const TOOL_TIP={hand:'🖐️ Click a pet to pet it',ball:'🎾 Click the floor to throw a ball — the dogs will fetch it',laser:'🔴 Move over the floor — the cats will pounce',yarn:'🧶 Click the floor to drop yarn for the cats'};
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));R.tool(b.dataset.t);toast(TOOL_TIP[b.dataset.t])});
-  $('feed').onclick=()=>{R.feed();toast('🐟 Đã đổ đầy bát — các bé đang chạy tới!')};
-  const LIGHT=[['auto','🕰️','Tự động'],['day','☀️','Ban ngày'],['night','🌙','Ban đêm']];
+  $('feed').onclick=()=>{R.feed();toast('🐟 Bowls filled — here they come!')};
+  const LIGHT=[['auto','🕰️','Auto'],['day','☀️','Day'],['night','🌙','Night']];
   const setLight=m=>{const L=LIGHT.find(x=>x[0]===m);$('light').innerHTML=`<span>${L[1]}</span><em>${L[2]}</em>`;R.light(m)};
-  setLight(R.G.light);$('light').onclick=()=>{const i=LIGHT.findIndex(x=>x[0]===R.G.light);setLight(LIGHT[(i+1)%3][0]);toast('Ánh sáng: '+LIGHT[(i+1)%3][2])};
-  const setLamp=v=>{R.lamp(v);$('lamp').classList.toggle('on',v)};setLamp(R.G.lamp);$('lamp').onclick=()=>{setLamp(!R.G.lamp);toast(R.G.lamp?'💡 Đèn bật (sáng khi trời tối)':'Đèn tắt')};
-  const setSfx=v=>{R.sfx(v);$('sfx').innerHTML=`<span>${v?'🔈':'🔇'}</span><em>Tiếng kêu</em>`};setSfx(R.G.sfx);$('sfx').onclick=()=>setSfx(!R.G.sfx);
+  setLight(R.G.light);$('light').onclick=()=>{const i=LIGHT.findIndex(x=>x[0]===R.G.light);setLight(LIGHT[(i+1)%3][0]);toast('Lighting: '+LIGHT[(i+1)%3][2])};
+  const setLamp=v=>{R.lamp(v);$('lamp').classList.toggle('on',v)};setLamp(R.G.lamp);$('lamp').onclick=()=>{setLamp(!R.G.lamp);toast(R.G.lamp?'💡 Lamp on (glows when it is dark)':'Lamp off')};
+  const setSfx=v=>{R.sfx(v);$('sfx').innerHTML=`<span>${v?'🔈':'🔇'}</span><em>Pet sounds</em>`};setSfx(R.G.sfx);$('sfx').onclick=()=>setSfx(!R.G.sfx);
 
-  /* ---- chế độ học + hẹn giờ ---- */
+  /* ---- focus mode + timer ---- */
   let fEnd=0,fT=null;
   function setFocus(v){document.body.classList.toggle('focus',v);$('focus').classList.toggle('on',v);R.focus(v);clearInterval(fT);
-    if(v){fEnd=Date.now()+25*60e3;if(!M.state().playing)M.play();toast('📖 Chế độ học 25 phút — các bé đi ngủ, bạn tập trung nhé');
-      fT=setInterval(()=>{const left=(fEnd-Date.now())/1000;$('ftime').textContent=fmt(left);if(left<=0){R.chime();setFocus(false);toast('🎉 Xong 25 phút! Nghỉ 5 phút chơi với các bé nào')}},500)}
+    if(v){fEnd=Date.now()+25*60e3;if(!M.state().playing)M.play();toast(R.G.scene==='room'?'📖 25-minute focus — the pets are napping, time to concentrate':'📖 25-minute focus — breathe slowly and settle in');
+      fT=setInterval(()=>{const left=(fEnd-Date.now())/1000;$('ftime').textContent=fmt(left);if(left<=0){R.chime();setFocus(false);toast('🎉 25 minutes done! Take a 5-minute break')}},500)}
     else $('ftime').textContent='25:00'}
   $('focus').onclick=()=>setFocus(!document.body.classList.contains('focus'));
 
-  /* ---- thẻ thú cưng ---- */
+  /* ---- pet cards ---- */
   const AV={muop:['🐱','#f6c79b'],mun:['🐈‍⬛','#c9c7d6'],bo:['🐕','#f0c08e'],lac:['🐶','#f3d1a8'],xam:['🐱','#cfd5e2']};
   $('plist').innerHTML=R.pets.map(p=>`<div class="pet" data-id="${p.id}"><div class="hd"><div class="av" style="background:${AV[p.id][1]}">${AV[p.id][0]}</div>
-    <div><b>${p.name}</b> <small style="color:#a2876f;font-weight:700">${p.sp==='cat'?'mèo':'cún'}</small><div class="md"></div></div>
-    <div class="bt"><button data-a="call" title="Gọi lại gần">📣</button><button data-a="pet" title="Vuốt ve">💗</button></div></div>
+    <div><b>${p.name}</b> <small class="sp">${p.sp==='cat'?'cat':'dog'}</small><div class="md"></div></div>
+    <div class="bt"><button data-a="call" title="Call over">📣</button><button data-a="pet" title="Pet">💗</button></div></div>
     <div class="bars"><div class="bar"><span>🍖</span><i><b class="h"></b></i></div><div class="bar"><span>😊</span><i><b class="f"></b></i></div><div class="bar"><span>⚡</span><i><b class="e"></b></i></div></div></div>`).join('');
   $('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.pet').dataset.id;b.dataset.a==='call'?R.call(id):R.pet(id)});
-  const col=(v,good)=>{const k=good?v:100-v;return k>60?'#76b67e':k>30?'#f2c14e':'#e9786f'};
+  const col=(v,good)=>{const k=good?v:100-v;return k>60?'#63c74d':k>30?'#feae34':'#e43b44'};
   function refreshPets(){R.pets.forEach(p=>{const el=document.querySelector(`.pet[data-id="${p.id}"]`);el.querySelector('.md').textContent=R.mood(p);
-    const fill=(cls,v,good)=>{const b=el.querySelector('.'+cls);b.style.width=(good?v:100-v)+'%';b.style.background=col(v,good)};
+    const fill=(cls,v,good)=>{const b=el.querySelector('.'+cls);b.style.width=(Math.round((good?v:100-v)/10)*10)+'%';b.style.background=col(v,good)};
     fill('h',p.hunger,false);fill('f',p.fun,true);fill('e',p.energy,true)})}
   R.on(ev=>{if(ev==='tick')refreshPets()});refreshPets();
   $('pmin').onclick=()=>{const m=$('pets').classList.toggle('min');$('pmin').textContent=m?'➕':'➖'};
   if(innerWidth<620){$('pets').classList.add('min');$('pmin').textContent='➕'}
 
-  /* ---- nhạc ---- */
-  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let tab='piano',lists={},online={piano:{st:'idle',list:[]},lofi:{st:'idle',list:[]}},sres={st:'idle',list:[],q:''};
-  const CHIPS={piano:['relaxing piano','classical piano','piano study','sleep piano'],vpop:[],lofi:['lofi việt','lofi viet','lo-fi chill','lofi rain','chill beats'],search:['lofi việt','piano','chill','jazz','acoustic','study']};
-  function row(t,i,key){const on=M.state().track===t,art=t.art?`<img src="${esc(t.art)}" alt="" loading="lazy">`:`<span>${t.cat==='lofi'?'🌙':'🎹'}</span>`;
-    return`<button class="tr ${on?'cur':''}" data-k="${key}" data-i="${i}"><i class="art">${on&&M.state().playing?'<b class="eq"><s></s><s></s><s></s></b>':art}</i><div class="meta"><b>${esc(t.title)}</b><small>${esc(t.artist)}${t.year?' · '+t.year:''}</small></div>
-      <em class="${t.src==='stream'?'onl':''}">${t.src==='stream'?'Online':esc(t.mood||'')}</em><span class="d">${fmt(t.sec)}</span></button>`}
-  function section(title,key,list,extra=''){lists[key]=list;return`<div class="sec"><h4>${title}<span>${list.length} bài</span></h4>${extra}${list.map((t,i)=>row(t,i,key)).join('')}</div>`}
-  function onlineSec(cat){const o=online[cat],T=cat==='lofi'?'🌐 Lofi chill online · Audius':'🌐 Piano online · Audius';
-    if(o.st==='loading')return`<div class="sec"><h4>${T}</h4><p class="note">⏳ Đang tải danh sách…</p></div>`;
-    if(o.st==='err')return`<div class="sec"><h4>${T}</h4><p class="note">⚠️ Không kết nối được Audius. Nhạc offline ở trên vẫn nghe bình thường. <button class="lnk" data-reload="${cat}">Thử lại</button></p></div>`;
-    if(o.st==='ok')return section(T,'on_'+cat,o.list,o.list.length?'':'<p class="note">Chưa có bài phù hợp.</p>');
-    return''}
-  function render(){lists={};let h='';$('tracks').dataset.tab=tab;
-    if(tab==='vpop'){PawVpop.render($('tracks'));$('chips').innerHTML='';document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));$('q').placeholder='Tìm bài nhạc trẻ… (Enter để tìm)';return}
-    $('q').placeholder='Tìm bài hát, nghệ sĩ… (lofi việt, piano, chill…)';
-    if(tab==='piano')h=section('🎹 Piano cổ điển · offline','piano',M.piano)+onlineSec('piano');
-    else if(tab==='lofi')h=section('🇻🇳 Lofi Việt tự sáng tác · offline','lofi',M.lofi)+onlineSec('lofi');
+  /* ---- music ---- */
+  const TABS={
+    piano:{off:['🎹 Classical piano · offline',()=>M.piano],on:[['au_piano','🌐 Online piano · Audius']],chips:['relaxing piano','classical piano','piano study','sleep piano']},
+    lofi:{off:['🌙 US/UK lofi · synthesized · offline',()=>M.lofi],on:[['au_lofi','🌐 Lofi hip hop · Audius'],['rb_lofi','📻 Radio lofi 24/7 · Radio Browser']],chips:['lofi hip hop','chillhop','lofi jazz','lofi rain','study beats']},
+    oldies:{on:[['ia_oldies','💿 US/UK 78rpm records · Internet Archive'],['rb_oldies','📻 US/UK oldies radio · Radio Browser']],chips:['oldies','jazz 1940s','swing','motown','50s rock']},
+    ru:{off:['❄️ Russian-style offline lofi',()=>M.lofi.filter(t=>/moscow/i.test(t.id))],on:[['au_ru','🌐 Russian lofi · Audius'],['rb_ru','📻 Russian radio: retro / lofi · Radio Browser'],['ia_ru','💿 Russian records · Internet Archive']],chips:['russian lofi','soviet','russian rock','phonk','soviet retro']},
+    search:{chips:['lofi','piano','chill','jazz','oldies','russian']}};
+  let tab='piano',lists={},online={},sres={st:'idle',list:[],q:''};
+  const dur=t=>t.live?'LIVE':t.sec?fmt(t.sec):'—';
+  function row(t,i,key){const on=M.state().track===t,art=t.art?`<img src="${esc(t.art)}" alt="" loading="lazy" onerror="this.remove()">`:`<span>${t.kind==='radio'?'📻':t.kind==='archive'?'💿':t.cat==='lofi'?'🌙':t.cat==='ru'?'🇷🇺':'🎹'}</span>`;
+    return`<button class="tr ${on?'cur':''}" data-k="${key}" data-i="${i}"><i class="art">${on&&M.state().playing?'<b class="eq"><s></s><s></s><s></s></b>':art}</i><div class="meta"><b>${esc(t.title)}</b><small>${esc(t.artist)}${t.year?' · '+esc(t.year):''}</small></div>
+      <em class="${t.src==='stream'?'onl':''}">${t.kind==='radio'?'LIVE':t.kind==='archive'?'78rpm':t.src==='stream'?'Online':esc(t.mood||'')}</em><span class="d">${dur(t)}</span></button>`}
+  function section(title,key,list,extra=''){lists[key]=list;return`<div class="sec"><h4>${title}<span>${list.length} items</span></h4>${extra}${list.map((t,i)=>row(t,i,key)).join('')}</div>`}
+  function onlineSec(key,T){const o=online[key]||{st:'idle'};
+    if(o.st==='loading')return`<div class="sec"><h4>${T}</h4><p class="note">⏳ Loading…</p></div>`;
+    if(o.st==='err')return`<div class="sec"><h4>${T}</h4><p class="note">⚠️ Could not reach this source. <button class="lnk" data-reload="${key}">Retry</button></p></div>`;
+    if(o.st==='ok')return section(T,key,o.list,o.list.length?'':'<p class="note">Nothing here yet.</p>');return''}
+  function render(){lists={};let h='';const T=TABS[tab];$('tracks').dataset.tab=tab;
+    if(tab!=='search'){if(T.off){const l=T.off[1]();if(l.length)h+=section(T.off[0],'off_'+tab,l)}(T.on||[]).forEach(([k,t])=>h+=onlineSec(k,t))}
     else{const off=sres.q?M.findOffline(sres.q):[];
-      if(!sres.q)h='<p class="note big">Gõ tên bài, nghệ sĩ hoặc thể loại rồi nhấn <b>Enter</b>.<br>Tìm trong nhạc offline + kho nhạc mở Audius.</p>';
-      else{const vp=PawVpop.search(sres.q);if(vp.length)h+=`<div class="sec"><h4>🇻🇳 Nhạc trẻ<span>${vp.length} bài</span></h4>${vp.map(([t,a])=>{const L=PawVpop.links((t+' '+a+' lofi').trim());return`<div class="tr vp"><i class="art"><span>🎤</span></i><div class="meta"><b>${esc(t)}</b><small>${esc(a||'—')}</small></div><a class="mini yt" href="${L.yt}" target="_blank" rel="noopener">▶ YouTube</a><a class="mini sp" href="${L.sp}" target="_blank" rel="noopener">Spotify</a><a class="mini zg" href="${L.zing}" target="_blank" rel="noopener">Zing</a></div>`}).join('')}</div>`;
-        if(off.length)h+=section('📀 Trong máy','s_off',off);
-        h+=sres.st==='loading'?'<p class="note">⏳ Đang tìm trên Audius…</p>':sres.st==='err'?'<p class="note">⚠️ Không kết nối được Audius.</p>':section(`🌐 Kết quả “${esc(sres.q)}”`,'s_on',sres.list,sres.list.length?'':'<p class="note">Không tìm thấy bài nào.</p>')}}
+      if(!sres.q)h='<p class="note big">Type a song, artist or genre and press <b>Enter</b>.<br>Searches offline music + the open Audius catalogue.</p>';
+      else{if(off.length)h+=section('📀 On this device','s_off',off);
+        h+=sres.st==='loading'?'<p class="note">⏳ Searching Audius…</p>':sres.st==='err'?'<p class="note">⚠️ Could not reach Audius.</p>':section(`🌐 Results for “${esc(sres.q)}”`,'s_on',sres.list,sres.list.length?'':'<p class="note">No tracks found.</p>')}}
     $('tracks').innerHTML=h;
-    $('chips').innerHTML=(CHIPS[tab]||[]).map(c=>`<button data-q="${esc(c)}">${esc(c)}</button>`).join('');
+    $('chips').innerHTML=(T.chips||[]).map(c=>`<button data-q="${esc(c)}">${esc(c)}</button>`).join('');
     document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
     document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===M.state().mode))}
-  async function loadCat(cat,force){if(online[cat].st==='loading'||(online[cat].st==='ok'&&!force))return;online[cat].st='loading';render();
-    try{online[cat].list=await M.loadOnline(cat,force);online[cat].st='ok'}catch(e){online[cat].st='err'}render()}
+  async function loadKey(key,force){const o=online[key]=online[key]||{st:'idle',list:[]};if(o.st==='loading'||(o.st==='ok'&&!force))return;o.st='loading';render();
+    try{o.list=await M.loadOnline(key,force);o.st='ok'}catch(e){o.st='err'}render()}
+  const loadTab=t=>(TABS[t].on||[]).forEach(([k])=>loadKey(k));
   let sTok=0;async function doSearch(q){q=q.trim();if(!q)return;tab='search';sres={st:'loading',list:[],q};render();const tok=++sTok;
     try{const r=await M.search(q);if(tok!==sTok)return;sres={st:'ok',list:r,q}}catch(e){if(tok!==sTok)return;sres={st:'err',list:[],q}}render()}
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();if(tab==='piano'||tab==='lofi')loadCat(tab);else if(tab==='search')$('q').focus()});
-  $('tracks').onclick=e=>{const rl=e.target.closest('[data-reload]');if(rl){loadCat(rl.dataset.reload,true);return}
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();if(tab!=='search')loadTab(tab);else $('q').focus()});
+  $('tracks').onclick=e=>{const rl=e.target.closest('[data-reload]');if(rl){loadKey(rl.dataset.reload,true);return}
     const b=e.target.closest('.tr');if(!b)return;const list=lists[b.dataset.k],t=list[+b.dataset.i];M.setQueue(list);M.play(t);render()};
   $('chips').onclick=e=>{const b=e.target.closest('[data-q]');if(b){$('q').value=b.dataset.q;doSearch(b.dataset.q)}};
   $('q').onkeydown=e=>{if(e.key==='Enter')doSearch($('q').value)};$('qgo').onclick=()=>doSearch($('q').value);
   let qT;$('q').oninput=()=>{clearTimeout(qT);const v=$('q').value;if(v.trim().length>=3)qT=setTimeout(()=>doSearch(v),650)};
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{M.mode(b.dataset.m);render()});
-  $('off').onclick=()=>{M.stop();$('list').classList.remove('open');$('lbtn').classList.remove('on');toast('⏹ Đã tắt nhạc')};
+  $('off').onclick=()=>{M.stop();openLib(false);toast('⏹ Music stopped')};
   $('pp').onclick=()=>M.toggle();$('next').onclick=()=>M.next();$('prev').onclick=()=>M.prev();
-  const openLib=v=>{$('list').classList.toggle('open',v);$('lbtn').classList.toggle('on',v);if(v){tab=M.state().track&&M.state().track.cat==='lofi'?'lofi':tab;render();if(tab!=='search')loadCat(tab)}};
+  const openLib=v=>{$('list').classList.toggle('open',v);$('lbtn').classList.toggle('on',v);if(v){const c=M.state().track&&M.state().track.cat;if(c&&TABS[c])tab=c;render();if(tab!=='search')loadTab(tab)}};
   $('lbtn').onclick=e=>{e.stopPropagation();openLib(!$('list').classList.contains('open'))};$('libx').onclick=()=>openLib(false);
-  document.addEventListener('pointerdown',e=>{if(!$('list').contains(e.target)&&!$('lbtn').contains(e.target))openLib(false)});
+  document.addEventListener('pointerdown',e=>{if(!$('list').contains(e.target)&&!$('lbtn').contains(e.target))openLib(false);
+    if(!$('scenes').contains(e.target)&&!$('scn').contains(e.target))openScn(false)});
   let lastVol=.6;$('vol').value=M.state().vol*100;
   $('vol').oninput=e=>{M.vol(e.target.value/100);$('mute').textContent=e.target.value==0?'🔇':'🔊'};
   $('mute').onclick=()=>{const v=M.state().vol;if(v>0){lastVol=v;M.vol(0);$('vol').value=0;$('mute').textContent='🔇'}else{M.vol(lastVol||.6);$('vol').value=(lastVol||.6)*100;$('mute').textContent='🔊'}};
@@ -144,11 +177,11 @@
   function ui(s){const t=s.track;if(!t)return;$('title').textContent=t.title;$('comp').textContent=t.artist+(t.mood?' · '+t.mood:'');
     $('pp').textContent=s.loading?'⏳':s.playing?'⏸':'▶';$('player').classList.toggle('on',s.playing&&!s.loading);
     const d=$('disc');d.style.backgroundImage=t.art?`url("${t.art}")`:'';d.classList.toggle('img',!!t.art);d.dataset.k=t.cat;
-    $('dur').textContent=fmt(t.sec);if(s.err&&s.err!==lastErr)toast('⚠️ '+s.err);lastErr=s.err;
-    if($('list').classList.contains('open'))document.querySelectorAll('.tr').forEach(b=>{const l=lists[b.dataset.k];if(!l)return;const on=l[+b.dataset.i]===t;b.classList.toggle('cur',on)})}
+    $('dur').textContent=dur(t);$('seek').disabled=!!t.live||!t.sec;if(s.err&&s.err!==lastErr)toast('⚠️ '+s.err);lastErr=s.err;
+    if($('list').classList.contains('open'))document.querySelectorAll('.tr').forEach(b=>{const l=lists[b.dataset.k];if(!l)return;b.classList.toggle('cur',l[+b.dataset.i]===t)})}
   M.on(ui);ui(M.state());render();
-  setInterval(()=>{const s=M.state();$('cur').textContent=fmt(s.pos);if(!seeking)$('seek').value=s.track&&s.track.sec?s.pos/s.track.sec*1000:0},250);
-  document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();M.toggle()}else if(e.key==='Escape')openLib(false)});
+  setInterval(()=>{const s=M.state();$('cur').textContent=fmt(s.pos);if(!seeking)$('seek').value=s.track&&s.track.sec&&!s.track.live?s.pos/s.track.sec*1000:0},250);
+  document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();M.toggle()}else if(e.key==='Escape'){openLib(false);openScn(false)}});
   setTimeout(()=>$('hint').style.display='none',14000);
 })();
 </script>

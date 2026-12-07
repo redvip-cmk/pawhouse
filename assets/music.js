@@ -1,11 +1,11 @@
 /* =====================================================================
-   PawHouse · Âm nhạc
-   🎹 Piano cổ điển (offline) – bản phối tự soạn từng nốt, tác phẩm public domain,
-      tổng hợp tiếng đàn bằng Web Audio. Mỗi bài lặp có biến tấu ~3–4 phút.
-   🌙 Lofi Việt (offline) – nhạc lofi do dự án tự sáng tác bằng thuật toán:
-      hợp âm jazz, ngũ cung Việt, trống lofi, tiếng đĩa than. Mỗi bài ~5 phút.
-   🌐 Online – catalogue nhạc mở Audius (api.audius.co, miễn phí, không cần key):
-      lofi / piano / chill do nghệ sĩ tự đăng và cho phép phát trực tuyến.
+   PawHouse · Music
+   🎹 Classical piano (offline) – public-domain works synthesized with Web Audio.
+   🌙 Lofi (offline) – US/UK-style lofi, synthesized (jazz chords, lofi drums, vinyl).
+   🌐 Online (free, no API key):
+      • Audius (api.audius.co) – lofi hip hop / chillhop / piano / Russian lofi uploaded by artists
+      • Radio Browser (radio-browser.info) – 24/7 lofi stations, US/UK oldies, Russian retro stations
+      • Internet Archive (archive.org) – old 78rpm records (US/UK, Russia)
    ===================================================================== */
 (function(){
   const APP='PawHouse';
@@ -13,40 +13,40 @@
   const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
   const midi=s=>{const m=s.match(/^([A-G])(#|b)?(-?\d)$/);if(!m)return null;return 12*(+m[3]+1)+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)};
 
-  /* ================= 1. PIANO CỔ ĐIỂN ================= */
+  /* ================= 1. CLASSICAL PIANO ================= */
   const PIANO=[
-    {id:'gymno',title:'Gymnopédie No.1',artist:'Erik Satie',year:1888,bpm:66,loops:3,mood:'Thư thái · đọc sách',parts:[
+    {id:'gymno',title:'Gymnopédie No.1',artist:'Erik Satie',year:1888,bpm:66,loops:3,mood:'Calm · reading',parts:[
       'R/12 R/1 F#5/1 A5/1 G5/1 F#5/1 C#5/1 B4/1 C#5/1 D5/1 A4/3 F#4/3 R/3 R/3 R/3 R/1 F#5/1 A5/1 G5/1 F#5/1 C#5/1 B4/1 C#5/1 D5/1 A4/3 C#5/3 F#5/3 E5/3 D5/3 R/3',
       rep('G2/1 B3+D4+F#4/2 D2/1 A3+C#4+F#4/2',10)]},
-    {id:'moon',title:'Moonlight Sonata · I',artist:'L. v. Beethoven',year:1801,bpm:54,loops:4,mood:'Tĩnh lặng · tập trung',parts:[
+    {id:'moon',title:'Moonlight Sonata · I',artist:'L. v. Beethoven',year:1801,bpm:54,loops:4,mood:'Still · focus',parts:[
       'R/16 G#4/.75 G#4/.25 G#4/3 A4/2 G#4/2 F#4/2 B4/2 E4/4',
       rep(rep('G#3/.3333 C#4/.3333 E4/.3334',8)+' '+rep('A3/.3333 C#4/.3333 E4/.3334',2)+' '+rep('A3/.3333 D4/.3333 F#4/.3334',2)+' G#3/.3333 C4/.3333 F#4/.3334 G#3/.3333 C#4/.3333 E4/.3334 G#3/.3333 C#4/.3333 D#4/.3334 F#3/.3333 C4/.3333 D#4/.3334',2),
       rep('C#2+C#3/4 B1+B2/4 A1+A2/2 F#1+F#2/2 G#1+G#2/4',2)]},
-    {id:'bach',title:'Prelude in C · BWV 846',artist:'J. S. Bach',year:1722,bpm:62,loops:2,mood:'Đều đặn · học bài',gen:'bach'},
-    {id:'elise',title:'Für Elise',artist:'L. v. Beethoven',year:1810,bpm:124,loops:6,mood:'Nhẹ nhàng',parts:[
+    {id:'bach',title:'Prelude in C · BWV 846',artist:'J. S. Bach',year:1722,bpm:62,loops:2,mood:'Steady · studying',gen:'bach'},
+    {id:'elise',title:'Für Elise',artist:'L. v. Beethoven',year:1810,bpm:124,loops:6,mood:'Gentle',parts:[
       'E5/.5 D#5/.5 E5/.5 D#5/.5 E5/.5 B4/.5 D5/.5 C5/.5 A4/1 R/.5 C4/.5 E4/.5 A4/.5 B4/1 R/.5 E4/.5 G#4/.5 B4/.5 C5/1 R/.5 E4/.5 '+
       'E5/.5 D#5/.5 E5/.5 D#5/.5 E5/.5 B4/.5 D5/.5 C5/.5 A4/1 R/.5 C4/.5 E4/.5 A4/.5 B4/1 R/.5 E4/.5 C5/.5 B4/.5 A4/2 '+
       'R/.5 B4/.5 C5/.5 D5/.5 E5/1.5 G4/.5 F5/.5 E5/.5 D5/1.5 F4/.5 E5/.5 D5/.5 C5/1.5 E4/.5 D5/.5 C5/.5 B4/1 R/.5 E4/.5 '+
       'E5/.5 D#5/.5 E5/.5 D#5/.5 E5/.5 B4/.5 D5/.5 C5/.5 A4/1 R/.5 C4/.5 E4/.5 A4/.5 B4/1 R/.5 E4/.5 C5/.5 B4/.5 A4/3',
       'R/4 A2/.5 E3/.5 A3/.5 R/1.5 E2/.5 E3/.5 G#3/.5 R/1.5 A2/.5 E3/.5 A3/.5 R/4.5 A2/.5 E3/.5 A3/.5 R/1.5 E2/.5 E3/.5 G#3/.5 R/1.5 A2/.5 E3/.5 A3/1 '+
       'C3/.5 G3/.5 C4/.5 R/1.5 G2/.5 G3/.5 B3/.5 R/1.5 A2/.5 E3/.5 A3/.5 R/1.5 E2/.5 E3/.5 E4/.5 R/1.5 R/4 A2/.5 E3/.5 A3/.5 R/1.5 E2/.5 E3/.5 G#3/.5 R/1.5 A2/.5 E3/.5 A3/2.5']},
-    {id:'canon',title:'Canon in D',artist:'J. Pachelbel',year:1680,bpm:70,loops:3,mood:'Ấm áp',parts:[
+    {id:'canon',title:'Canon in D',artist:'J. Pachelbel',year:1680,bpm:70,loops:3,mood:'Warm',parts:[
       'R/16 F#5/2 E5/2 D5/2 C#5/2 B4/2 A4/2 B4/2 C#5/2 D5/2 C#5/2 B4/2 A4/2 G4/2 F#4/2 G4/2 E4/2 '+
       'D5/1 F#5/1 A5/1 G5/1 F#5/1 D5/1 F#5/1 E5/1 D5/1 B4/1 D5/1 A5/1 G5/1 B5/1 A5/1 G5/1 '+
       'F#5/.5 D5/.5 E5/.5 F#5/.5 F#5/.5 A5/.5 B5/.5 C#6/.5 D6/.5 A5/.5 B5/.5 G5/.5 A5/1 F#5/1 G5/.5 B5/.5 A5/.5 G5/.5 F#5/.5 E5/.5 F#5/.5 D5/.5 E5/1 C#5/1 D5/4',
       rep('D3+A3/2 A2+E3/2 B2+F#3/2 F#2+C#3/2 G2+D3/2 D2+A2/2 G2+D3/2 A2+E3/2',5)]},
-    {id:'minuet',title:'Minuet in G',artist:'C. Petzold (Notebook A. M. Bach)',year:1725,bpm:112,loops:3,mood:'Thanh lịch',parts:[
+    {id:'minuet',title:'Minuet in G',artist:'C. Petzold (Notebook A. M. Bach)',year:1725,bpm:112,loops:3,mood:'Elegant',parts:[
       'D5/1 G4/.5 A4/.5 B4/.5 C5/.5 D5/1 G4/1 G4/1 E5/1 C5/.5 D5/.5 E5/.5 F#5/.5 G5/1 G4/1 G4/1 C5/1 D5/.5 C5/.5 B4/.5 A4/.5 B4/1 C5/.5 B4/.5 A4/.5 G4/.5 F#4/1 G4/.5 A4/.5 B4/.5 G4/.5 A4/3 '+
       'D5/1 G4/.5 A4/.5 B4/.5 C5/.5 D5/1 G4/1 G4/1 E5/1 C5/.5 D5/.5 E5/.5 F#5/.5 G5/1 G4/1 G4/1 C5/1 D5/.5 C5/.5 B4/.5 A4/.5 B4/1 C5/.5 B4/.5 A4/.5 G4/.5 A4/1 B4/.5 A4/.5 G4/.5 F#4/.5 G4/3 '+
       'B5/1 G5/.5 A5/.5 B5/.5 G5/.5 A5/1 D5/.5 E5/.5 F#5/.5 D5/.5 G5/1 E5/.5 F#5/.5 G5/.5 D5/.5 C#5/1 B4/.5 C#5/.5 A4/1 A4/.5 B4/.5 C#5/.5 D5/.5 E5/.5 F#5/.5 G5/1 F#5/1 E5/1 F#5/1 A4/1 C#5/1 D5/3 '+
       'D5/1 G4/.5 F#4/.5 G4/1 E5/1 G4/.5 F#4/.5 G4/1 D5/1 C5/1 B4/1 A4/.5 G4/.5 F#4/.5 G4/.5 A4/1 D4/.5 E4/.5 F#4/.5 G4/.5 A4/.5 B4/.5 C5/1 B4/1 A4/1 B4/.5 D5/.5 G4/1 F#4/1 G4/3',
       'G3+B3/2 A3/1 B3/3 C4/3 B3/3 A3/3 G3/3 D4/1 B3/1 G3/1 D4/1 D3/1 C4/1 G3+B3/2 A3/1 B3/3 C4/3 B3/3 A3/3 G3/3 C4/1 D4/1 D3/1 G3/2 G2/1 '+
       'G3/3 F#3/3 E3/3 A3/2 A2/1 A3/3 B3/1 D4/1 C#4/1 D4/1 F#3/1 A3/1 D4/1 D3/1 C4/1 B3/3 C4/3 B3/1 A3/1 G3/1 D4/2 R/1 D3/2 C4/1 E3/3 D3/1 G3/1 D3/1 G2/3']},
-    {id:'ode',title:'Ode to Joy',artist:'L. v. Beethoven',year:1824,bpm:92,loops:4,mood:'Vui tươi',parts:[
+    {id:'ode',title:'Ode to Joy',artist:'L. v. Beethoven',year:1824,bpm:92,loops:4,mood:'Cheerful',parts:[
       'E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 E5/1.5 D5/.5 D5/2 E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 D5/1.5 C5/.5 C5/2 '+
       'D5 D5 E5 C5 D5 E5/.5 F5/.5 E5 C5 D5 E5/.5 F5/.5 E5 D5 C5 D5 G4/2 E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 D5/1.5 C5/.5 C5/2',
       'C3+G3/2 E3/2 G2/2 B2/2 C3+G3/2 E3/2 G2/2 B2/2 C3+G3/2 E3/2 G2/2 B2/2 C3+G3/2 E3/2 G2/2 C3/2 G2/2 C3/2 G2/2 C3/2 G2/2 C3/2 G2/2 B2/2 C3+G3/2 E3/2 G2/2 B2/2 C3+G3/2 E3/2 G2/2 C3/2']},
-    {id:'twinkle',title:'Ah! vous dirai-je, Maman',artist:'W. A. Mozart',year:1781,bpm:96,loops:5,mood:'Ru ngủ',parts:[
+    {id:'twinkle',title:'Ah! vous dirai-je, Maman',artist:'W. A. Mozart',year:1781,bpm:96,loops:5,mood:'Lullaby',parts:[
       'C5 C5 G5 G5 A5 A5 G5/2 F5 F5 E5 E5 D5 D5 C5/2 G5 G5 F5 F5 E5 E5 D5/2 G5 G5 F5 F5 E5 E5 D5/2 C5 C5 G5 G5 A5 A5 G5/2 F5 F5 E5 E5 D5 D5 C5/2',
       'C3/2 E3/2 F3/2 C3/2 F3/2 C3/2 G2/2 C3/2 C3/2 F3/2 C3/2 G2/2 C3/2 F3/2 C3/2 G2/2 C3/2 E3/2 F3/2 C3/2 F3/2 C3/2 G2/2 C3/2']},
   ];
@@ -66,48 +66,48 @@
       base.forEach(e=>{const m=e[3]===0?e[1]+(oct&&e[1]<84?oct:0):e[1];ev.push([e[0]+gap,m,e[2],e[3],e[4]*dyn])})}
     ev.sort((a,b)=>a[0]-b[0]);tr.ev=ev;tr.len=tr.loops*(len+1);tr.sec=tr.len*60/tr.bpm;tr.kind='piano';tr.src='synth';tr.cat='piano'});
 
-  /* ================= 2. LOFI VIỆT TỰ SÁNG TÁC ================= */
-  // ngũ cung: Bắc (C D F G A), Nam/Oán (C Eb F G Bb), pentatonic trưởng (C D E G A)
-  const SC={bac:[0,2,5,7,9],nam:[0,3,5,7,10],maj:[0,2,4,7,9],min:[0,2,3,7,8]};
+  /* ================= 2. OFFLINE LOFI (US/UK style, synthesized) ================= */
+  // scales: dorian, minor pentatonic, major pentatonic, lydian, aeolian
+  const SC={dor:[0,2,3,5,7,9,10],mpent:[0,3,5,7,10],maj:[0,2,4,7,9],lyd:[0,2,4,6,7,9,11],aeo:[0,2,3,5,7,8,10]};
   const LOFI=[
-    {id:'pho-co',title:'Mưa Phố Cổ',bpm:74,key:62,scale:'bac',prog:[[0,4,7,11,14],[9,12,16,19],[2,5,9,12,16],[7,11,14,17]],seed:11,mood:'Mưa rơi · đọc sách',rain:1},
-    {id:'cafe-hn',title:'Cà Phê Sáng Hà Nội',bpm:82,key:60,scale:'maj',prog:[[5,9,12,16],[4,7,11,14],[2,5,9,12],[0,4,7,11]],seed:23,mood:'Buổi sáng nhẹ nhàng'},
-    {id:'dem-sg',title:'Đêm Sài Gòn',bpm:78,key:57,scale:'min',prog:[[0,3,7,10,14],[5,8,12,15],[10,14,17,21],[3,7,10,14]],seed:37,mood:'Đêm thành phố'},
-    {id:'ho-tay',title:'Hoàng Hôn Hồ Tây',bpm:70,key:63,scale:'bac',prog:[[0,4,7,11],[2,5,9,12],[5,9,12,16],[7,11,14,17,21]],seed:41,mood:'Chiều tà'},
-    {id:'hoi-an',title:'Đèn Lồng Hội An',bpm:76,key:65,scale:'nam',prog:[[0,3,7,10],[5,8,12,15],[3,7,10,14],[7,10,14,17]],seed:53,mood:'Hoài niệm'},
-    {id:'da-lat',title:'Sương Sớm Đà Lạt',bpm:68,key:64,scale:'maj',prog:[[0,4,7,11,14],[5,9,12,16],[9,12,16,19],[7,11,14,17]],seed:67,mood:'Se lạnh · tập trung',rain:0},
-    {id:'que-nha',title:'Gió Đồng Quê',bpm:80,key:62,scale:'bac',prog:[[0,7,12,16],[5,9,12,16],[0,4,7,11],[7,11,14,17]],seed:71,mood:'Bình yên'},
-    {id:'tau-dem',title:'Chuyến Tàu Đêm Bắc Nam',bpm:84,key:59,scale:'min',prog:[[0,3,7,10],[8,12,15,19],[5,8,12,15],[7,11,14,17]],seed:89,mood:'Rong ruổi'},
-    {id:'mua-ha',title:'Mùa Hạ Cuối Cùng',bpm:72,key:61,scale:'maj',prog:[[5,9,12,16],[7,11,14,17],[4,7,11,14],[9,12,16,19]],seed:97,mood:'Mơ màng'},
-    {id:'ban-cong',title:'Ban Công Tầng Ba',bpm:86,key:60,scale:'bac',prog:[[2,5,9,12],[7,11,14,17],[0,4,7,11],[9,12,16,19]],seed:103,mood:'Thư giãn'},
+    {id:'rainy-window',title:'Rainy Window',bpm:74,key:62,scale:'dor',prog:[[0,3,7,10,14],[5,9,12,15],[10,14,17,21],[3,7,10,14]],seed:11,mood:'Rainfall · reading',rain:1},
+    {id:'coffee-vinyl',title:'Coffee & Vinyl',bpm:82,key:60,scale:'maj',prog:[[5,9,12,16],[4,7,11,14],[2,5,9,12],[0,4,7,11]],seed:23,mood:'Gentle morning'},
+    {id:'3am-study',title:'3AM Study Session',bpm:78,key:57,scale:'aeo',prog:[[0,3,7,10,14],[5,8,12,15],[10,14,17,21],[3,7,10,14]],seed:37,mood:'Late night · focus'},
+    {id:'london-drizzle',title:'London Drizzle',bpm:70,key:63,scale:'dor',prog:[[0,3,7,10],[5,9,12,15],[3,7,10,14],[7,10,14,17]],seed:41,mood:'Drizzle',rain:1},
+    {id:'brooklyn-roof',title:'Brooklyn Rooftop',bpm:86,key:65,scale:'mpent',prog:[[0,3,7,10],[5,8,12,15],[3,7,10,14],[7,10,14,17]],seed:53,mood:'City sunset'},
+    {id:'late-diner',title:'Late Night Diner',bpm:76,key:64,scale:'lyd',prog:[[0,4,7,11,14],[2,6,9,12],[9,12,16,19],[7,11,14,17]],seed:67,mood:'Nostalgic'},
+    {id:'sunday-tape',title:'Sunday Morning Tape',bpm:80,key:62,scale:'maj',prog:[[0,7,12,16],[5,9,12,16],[0,4,7,11],[7,11,14,17]],seed:71,mood:'Peaceful'},
+    {id:'midnight-subway',title:'Midnight Subway',bpm:84,key:59,scale:'aeo',prog:[[0,3,7,10],[8,12,15,19],[5,8,12,15],[7,11,14,17]],seed:89,mood:'Wandering'},
+    {id:'autumn-notebook',title:'Autumn Notebook',bpm:72,key:61,scale:'dor',prog:[[5,9,12,16],[7,10,14,17],[3,7,10,14],[0,3,7,10]],seed:97,mood:'Dreamy'},
+    {id:'moscow-snow',title:'Moscow Snowfall',bpm:68,key:60,scale:'aeo',prog:[[0,3,7,10],[8,12,15,19],[3,7,10,14],[7,11,14,17]],seed:103,mood:'Snowfall · Russian'},
   ];
   function rng(seed){let s=seed*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280}}
   function lofiEvents(tr){const R=rng(tr.seed),ev=[],K=tr.key,sc=SC[tr.scale],bars=96;
     const deg=n=>{const o=Math.floor(n/sc.length),i=((n%sc.length)+sc.length)%sc.length;return K+12+o*12+sc[i]};
-    // 2 motif × 2 ô nhịp, có biến tấu
+    // 2 motifs × 2 bars, with variation
     const motif=()=>{const m=[];let pos=0,n=Math.floor(R()*5)+2;while(pos<8){const d=[.5,.5,1,1,1.5,2][Math.floor(R()*6)];if(R()<.22){pos+=d;continue}
       n+=Math.floor(R()*5)-2;n=clamp(n,0,9);m.push([pos,n,Math.min(d,8-pos)]);pos+=d}return m};
     const A=motif(),B=motif();
     const sect=b=>b<4?'intro':b<20?'a':b<40?'b':b<48?'break':b<72?'c':b<88?'b2':'outro';
     for(let b=0;b<bars;b++){const s=sect(b),t0=b*4,ch=tr.prog[b%tr.prog.length],root=K-12+ch[0];
-      // keys (rhodes) – rải nhẹ
+      // keys (rhodes) – soft arpeggio
       const fade=s==='outro'?1-(b-88)/8:1;
       ch.forEach((iv,i)=>ev.push([t0+i*.035,K+iv,3.8,'keys',.11*fade]));
       if(s!=='intro'&&s!=='break'){ev.push([t0+2.5,K+ch[1]+12,.9,'keys',.05*fade])}
       // bass
       if(s!=='intro'){ev.push([t0,root,1.6,'bass',.32*fade]);ev.push([t0+2.5,root+(R()<.5?7:12),1,'bass',.24*fade]);if(R()<.3)ev.push([t0+3.5,root+5,.5,'bass',.18*fade])}
-      // trống (swing)
+      // drums (swing)
       if(s==='a'||s==='b'||s==='c'||s==='b2'){const sw=.08;
         ev.push([t0,0,0,'kick',.55]);ev.push([t0+2.5+(R()<.4?.5:0),0,0,'kick',.42]);if(R()<.3)ev.push([t0+1.75,0,0,'kick',.3]);
         ev.push([t0+1,0,0,'snare',.32]);ev.push([t0+3,0,0,'snare',.32]);
         for(let h=0;h<8;h++)ev.push([t0+h*.5+(h%2?sw:0),0,0,'hat',h%2?.1:.16])}
-      // giai điệu (pluck kiểu đàn tranh/piano)
+      // melody (plucked piano tone)
       if(s==='b'||s==='c'||s==='b2'){const mo=(s==='c'?B:A),off=(b%2)*4;mo.forEach(([p,n,d])=>{if(p>=off&&p<off+4){const nn=s==='c'&&R()<.25?n+1:n;ev.push([t0+(p-off)+(R()<.3?.04:0),deg(nn),d*.9,'pluck',.2*fade])}})}
       if(s==='break'&&b%2===0){ev.push([t0,deg(Math.floor(R()*5)+3),3,'pluck',.12])}}
     return{ev:ev.sort((a,b)=>a[0]-b[0]),len:bars*4+2}}
-  LOFI.forEach(tr=>{const r=lofiEvents(tr);tr.ev=r.ev;tr.len=r.len;tr.sec=r.len*60/tr.bpm;tr.artist='PawHouse Lofi';tr.year='';tr.kind='lofi';tr.src='synth';tr.cat='lofi'});
+  LOFI.forEach(tr=>{const r=lofiEvents(tr);tr.ev=r.ev;tr.len=r.len;tr.sec=r.len*60/tr.bpm;tr.artist='PawHouse Lofi · synthesized';tr.year='';tr.kind='lofi';tr.src='synth';tr.cat='lofi'});
 
-  /* ================= 3. BỘ TỔNG HỢP ================= */
+  /* ================= 3. SYNTHESIZER ================= */
   let ctx=null,out,pianoBus,lofiBus,lofiLP,noiseBuf,vinyl=null;
   function ensure(){if(ctx)return ctx;const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
     out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);
@@ -159,7 +159,7 @@
     else if(ins==='kick')kick(t,vel);else if(ins==='snare')snare(t,vel);else if(ins==='hat')hat(t,vel);else piano(m,t,d*spb,vel)}
   function hush(){const now=ctx.currentTime;voices.forEach(v=>{v.nodes.forEach(n=>{try{if(n.gain){n.gain.cancelScheduledValues(now);n.gain.setValueAtTime(n.gain.value,now);n.gain.linearRampToValueAtTime(0,now+.1)}else n.stop(now+.12)}catch(e){}})});voices.clear()}
 
-  /* ================= 4. NHẠC ONLINE (Audius) ================= */
+  /* ================= 4. ONLINE MUSIC (Audius) ================= */
   const HOSTS=['https://api.audius.co/v1','https://discoveryprovider.audius.co/v1'];let host=null;
   async function api(path){const list=host?[host,...HOSTS.filter(h=>h!==host)]:HOSTS;let last;
     for(const h of list){try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
@@ -169,18 +169,46 @@
     art:x.artwork&&(x.artwork['150x150']||x.artwork['480x480']),src:'stream',cat,kind:'online',url:x.permalink?('https://audius.co'+x.permalink):''});
   async function search(q,cat='search',limit=30){const d=await api(`/tracks/search?query=${encodeURIComponent(q)}&limit=${limit}`);return d.filter(x=>x.is_streamable!==false&&x.duration>45).map(x=>mapTrack(x,cat))}
   async function trending(genre,cat){const d=await api(`/tracks/trending?genre=${encodeURIComponent(genre)}&time=month`);return d.filter(x=>x.is_streamable!==false&&x.duration>45).slice(0,30).map(x=>mapTrack(x,cat))}
-  async function many(qs,cat){const seen=new Set(),out=[];for(const q of qs){try{const r=typeof q==='function'?await q():await search(q,cat,20);for(const t of r)if(!seen.has(t.auid)){seen.add(t.auid);out.push(t)}}catch(e){if(!out.length&&q===qs[qs.length-1])throw e}}return out}
-  const ONLINE={lofi:null,piano:null};
-  async function loadOnline(cat,force){if(ONLINE[cat]&&!force)return ONLINE[cat];
-    ONLINE[cat]=cat==='lofi'?await many(['lofi viet','lofi việt nam','lofi vietnam','lo-fi chill',()=>trending('Lo-Fi','lofi'),'chill lofi study'],'lofi')
-                            :await many(['relaxing piano','piano study','classical piano','solo piano','sleep piano'],'piano');
-    return ONLINE[cat]}
+  async function many(qs,cat){const seen=new Set(),out=[];for(const q of qs){try{const r=typeof q==='function'?await q():await search(q,cat,20);for(const t of r)if(!seen.has(t.id)){seen.add(t.id);out.push(t)}}catch(e){if(!out.length&&q===qs[qs.length-1])throw e}}return out}
+  /* ---- Radio Browser (radio-browser.info): open radio directory, free, no key ---- */
+  const RB=['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info','https://all.api.radio-browser.info'];let rbHost=null;
+  async function getJSON(url,ms=10000){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),ms);try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(to)}}
+  async function rbApi(path){const list=rbHost?[rbHost,...RB.filter(h=>h!==rbHost)]:RB;let last;for(const h of list){try{const d=await getJSON(h+path);rbHost=h;return d}catch(e){last=e}}throw last||new Error('offline')}
+  const HTTPS=location.protocol==='https:';
+  async function radio(params,cat,limit=30){const d=await rbApi(`/json/stations/search?${params}&hidebroken=true&order=clickcount&reverse=true&limit=${limit*2}`);
+    return d.filter(x=>{const u=x.url_resolved||x.url||'';return u&&(!HTTPS||u.startsWith('https:'))&&!/m3u8?$|\.pls$/i.test(u)}).slice(0,limit).map(x=>({
+      id:'rb:'+x.stationuuid,rbid:x.stationuuid,title:(x.name||'Radio').trim(),artist:[x.countrycode||x.country,(x.tags||'').split(',').slice(0,2).join(', ')].filter(Boolean).join(' · '),
+      year:'',sec:0,live:true,mood:'📻 LIVE',art:x.favicon&&x.favicon.startsWith('https')?x.favicon:'',src:'stream',kind:'radio',cat,url:x.url_resolved||x.url}))}
+  /* ---- Internet Archive (archive.org): old 78rpm records, free ---- */
+  async function archive(q,cat,rows=40){const page=1+((Math.random()*3)|0);
+    const url=`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=date&sort[]=downloads+desc&rows=${rows}&page=${page}&output=json`;
+    const d=await getJSON(url,12000);const docs=(d.response&&d.response.docs)||[];
+    return docs.map(x=>({id:'ia:'+x.identifier,iaid:x.identifier,title:String(x.title||x.identifier).slice(0,90),artist:[].concat(x.creator||'Unknown artist')[0],
+      year:x.date?String(x.date).slice(0,4):'',sec:0,mood:'💿 78rpm',src:'stream',kind:'archive',cat,url:''}))}
+  async function iaResolve(t){if(t.url)return t.url;const m=await getJSON(`https://archive.org/metadata/${encodeURIComponent(t.iaid)}`,12000);
+    const mp3=(m.files||[]).filter(f=>/\.mp3$/i.test(f.name));if(!mp3.length)throw new Error('no mp3');
+    const f=mp3.find(f=>/restored/i.test(f.name)&&!/unrestored/i.test(f.name))||mp3.find(f=>f.format==='VBR MP3')||mp3[0];
+    const L=String(f.length||'');t.sec=L.includes(':')?L.split(':').reduce((a,b)=>a*60+(+b),0):(parseFloat(L)||0);
+    t.url=`https://archive.org/download/${encodeURIComponent(t.iaid)}/${f.name.split('/').map(encodeURIComponent).join('/')}`;return t.url}
 
-  /* ================= 5. TRÌNH PHÁT ================= */
-  const audio=new Audio();audio.preload='none';audio.crossOrigin='anonymous';
+  const SRC={
+    au_piano:()=>many(['relaxing piano','piano study','classical piano','solo piano','sleep piano'],'piano'),
+    au_lofi:()=>many(['lofi hip hop','lofi beats',()=>trending('Lo-Fi','lofi'),'chillhop','lo-fi chill','jazzhop study'],'lofi'),
+    rb_lofi:()=>many([()=>radio('tag=lofi','lofi'),()=>radio('tag=chillhop','lofi',10),()=>radio('tag=lo-fi','lofi',10)],'lofi'),
+    ia_oldies:()=>many([()=>archive('collection:(georgeblood) AND mediatype:(audio) AND (subject:(jazz OR "dance band" OR "popular music" OR blues OR swing))','oldies'),()=>archive('collection:(78rpm) AND mediatype:(audio)','oldies')],'oldies'),
+    rb_oldies:()=>many([()=>radio('tag=oldies&countrycode=US','oldies',15),()=>radio('tag=oldies&countrycode=GB','oldies',15),()=>radio('tag=50s','oldies',8),()=>radio('tag=60s','oldies',8),()=>radio('tag=70s','oldies',8)],'oldies'),
+    au_ru:()=>many(['russian lofi','soviet lofi','lofi russia','russian chill','soviet synth'],'ru'),
+    rb_ru:()=>many([()=>radio('countrycode=RU&tag=retro','ru',15),()=>radio('countrycode=RU&tag=lofi','ru',10),()=>radio('countrycode=RU&tag=oldies','ru',10),()=>radio('countrycode=RU&tag=chillout','ru',8)],'ru'),
+    ia_ru:()=>many([()=>archive('mediatype:(audio) AND (collection:(78rpm) OR collection:(georgeblood)) AND language:(rus OR russian OR Russian)','ru'),()=>archive('mediatype:(audio) AND subject:("russian romance" OR "soviet song" OR "russian folk")','ru')],'ru')};
+  const ONLINE={};
+  async function loadOnline(key,force){if(ONLINE[key]&&!force)return ONLINE[key];if(!SRC[key])return[];ONLINE[key]=await SRC[key]();return ONLINE[key]}
+
+  /* ================= 5. PLAYER ================= */
+  let tok=0;
+  const audio=new Audio();audio.preload='none';
   const KEY='pawhouse_music2';
   const S=Object.assign({vol:.6,mode:'all',queue:'piano',cur:'gymno'},JSON.parse(localStorage.getItem(KEY)||'{}'));
-  const save=()=>localStorage.setItem(KEY,JSON.stringify({vol:S.vol,mode:S.mode,queue:S.queue,cur:S.cur&&!String(S.cur).startsWith('au:')?S.cur:'gymno'}));
+  const save=()=>localStorage.setItem(KEY,JSON.stringify({vol:S.vol,mode:S.mode,queue:S.queue,cur:S.cur&&!String(S.cur).includes(':')?S.cur:'gymno'}));
   let queue=[],tr=null,playing=false,startAt=0,ptr=0,timer=null,pausedAt=0,loading=false,err='';
   const L=[];const emit=()=>L.forEach(f=>f(state()));
   function setQueue(list){queue=list.slice()}
@@ -195,13 +223,18 @@
   function fade(v,ms=.5){const now=ctx.currentTime;out.gain.cancelScheduledValues(now);out.gain.setValueAtTime(out.gain.value,now);out.gain.linearRampToValueAtTime(v,now+ms)}
   function stopSynth(){if(ctx){hush();stopVinyl()}}
   function start(t,offset=0){ensure();if(ctx.state==='suspended')ctx.resume();stopSynth();audio.pause();err='';
-    tr=t;S.cur=t.id;if(!t.id.startsWith('au:'))S.queue=t.cat;save();
+    tr=t;S.cur=t.id;if(!t.id.includes(':'))S.queue=t.cat;save();
     if(t.src==='synth'){const spb=60/t.bpm;startAt=ctx.currentTime+.12-offset;ptr=0;while(ptr<t.ev.length&&t.ev[ptr][0]*spb<offset)ptr++;
       if(t.kind==='lofi')startVinyl(t.rain);if(!timer)timer=setInterval(tick,40);playing=true;loading=false;fade(S.vol);emit()}
-    else{loading=true;playing=true;emit();audio.src=`${host||HOSTS[0]}/tracks/${t.auid}/stream?app_name=${APP}`;audio.volume=S.vol;if(offset)audio.currentTime=offset;
-      audio.play().then(()=>{loading=false;emit()}).catch(e=>{loading=false;playing=false;err='Không phát được bài này (mạng hoặc bài đã bị gỡ).';emit()})}}
+    else{loading=true;playing=true;emit();const my=++tok;
+      (async()=>{try{
+        const url=t.kind==='archive'?await iaResolve(t):t.kind==='radio'?t.url:`${host||HOSTS[0]}/tracks/${t.auid}/stream?app_name=${APP}`;
+        if(my!==tok)return;audio.src=url;audio.volume=S.vol;if(offset&&!t.live)audio.currentTime=offset;
+        if(t.kind==='radio')fetch(`${rbHost||RB[0]}/json/url/${t.rbid}`).catch(()=>{});
+        await audio.play();if(my!==tok)return;loading=false;emit()}
+      catch(e){if(my!==tok)return;loading=false;playing=false;err=t.kind==='radio'?'This station is not playing right now — try another one.':'Cannot play this track (network issue or it was removed).';emit()}})()}}
   audio.addEventListener('ended',()=>{if(tr&&tr.src==='stream')ended()});
-  audio.addEventListener('error',()=>{if(tr&&tr.src==='stream'&&playing){err='Bài online lỗi — chuyển bài tiếp.';emit();setTimeout(()=>{if(playing)ended()},1500)}});
+  audio.addEventListener('error',()=>{if(tr&&tr.src==='stream'&&playing){err='Online track failed — skipping to the next one.';emit();setTimeout(()=>{if(playing)ended()},1500)}});
   audio.addEventListener('loadedmetadata',()=>{if(tr&&tr.src==='stream'&&isFinite(audio.duration))tr.sec=audio.duration;emit()});
   audio.addEventListener('waiting',()=>{loading=true;emit()});audio.addEventListener('playing',()=>{loading=false;emit()});
   function pos(){if(!tr)return 0;if(tr.src==='stream')return audio.currentTime||0;if(!playing||!ctx)return pausedAt;return clamp(ctx.currentTime-startAt,0,tr.sec)}
@@ -215,11 +248,12 @@
     toggle(){playing?API.pause():API.play()},
     next(){if(!queue.length)return;const i=queue.indexOf(tr);start(S.mode==='shuffle'?queue[(Math.random()*queue.length)|0]:queue[(i+1)%queue.length])},
     prev(){if(!queue.length)return;if(pos()>4)return start(tr);const i=queue.indexOf(tr);start(queue[(i-1+queue.length)%queue.length])},
-    stop(){API.pause();pausedAt=0;if(tr&&tr.src==='stream')audio.currentTime=0;emit()},
+    stop(){API.pause();pausedAt=0;if(tr&&tr.src==='stream'&&!tr.live)try{audio.currentTime=0}catch(e){}emit()},
     seek(f){if(!tr||!tr.sec)return;const at=f*tr.sec;if(tr.src==='stream'){audio.currentTime=at;emit();return}if(playing)start(tr,at);else{pausedAt=at;emit()}},
     vol(v){S.vol=v;save();audio.volume=v;if(ctx&&playing&&tr.src==='synth')fade(v,.15);emit()},
     mode(m){S.mode=m;save();emit()},
     state,on(f){L.push(f)},ctx:()=>ensure(),
+    SOURCES:Object.keys(SRC),
     findOffline(q){q=q.toLowerCase();return[...PIANO,...LOFI].filter(t=>(t.title+' '+t.artist+' '+t.mood).toLowerCase().includes(q))}
   };
   window.PawMusic=API;
