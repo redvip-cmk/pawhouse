@@ -64,7 +64,8 @@ Offline piano and lofi keep working without a connection. Titles from online sou
 
 ## Structure
 ```
-index.html          UI + controls
+index.html          UI + controls + version/cache bootstrap
+version.txt         latest published version number (read by every visitor, never cached)
 assets/style.css    pixel UI
 assets/pixel.js     pixel renderer (low resolution, palette / posterize, dithering)
 assets/room.js      room, pet AI, toys, lighting
@@ -75,4 +76,25 @@ assets/music.js     piano + synthesized lofi + Audius + Radio Browser + Internet
 ```
 
 ## Deploy
-Push to a GitHub repository and enable **GitHub Pages** (branch `main`, folder `/root`). No build needed.
+Push the whole folder to a GitHub repository and enable **GitHub Pages** (branch `main`, folder `/root`). No build needed.
+Make sure `assets/vpop.js` from older versions is deleted from the repository.
+
+## Publishing an update
+1. Change the files you need.
+2. Bump the version in **two places** to the same number:
+   - `index.html` -> `var V = '5';`
+   - `version.txt` -> `5`
+3. Commit and wait 1-2 minutes for GitHub Pages.
+
+Every visitor's page checks `version.txt` (bypassing the cache). If it is newer than the page they have,
+the page reloads itself once at `?v=<new>` and downloads fresh CSS/JS (`?v=<new>` on every asset).
+When a device sees a new version for the first time, saved data (pet stats, current track, scene, volumes) is reset to defaults.
+
+## Changelog
+| Version | Changes |
+|---|---|
+| v5 | Final package: automatic update check (`version.txt`), versioned assets, old saved data cleared on update, `vpop.js` removed |
+| v4 | Wildlife: 59 small animal stories across 13 scenes |
+| v3 | Painterly scenes, slower motion, scene captions, English-only UI |
+| v2 | 13 nature scenes, random nature sounds, US/UK lofi, oldies, Russian music |
+| v1 | Pixel-art conversion of the pet room |

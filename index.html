@@ -2,13 +2,44 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PawHouse · Pixel 🐾</title>
 <meta name="description" content="A pixel-art room with cats and dogs plus calm nature scenes (beach, cliffs, forest, stars, aurora…) and piano, lofi, US/UK oldies and Russian music for studying.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<!-- ===== Version & cache control =====
+     When you publish an update: bump BOTH this number and the one in version.txt (5 -> 6 -> 7 ...). -->
+<script>
+(function () {
+  var V = '5';
+  window.PAW_VER = V;
+  // 1) New version on this device -> clear old saved data (pets, current track, scene...)
+  try {
+    if (localStorage.getItem('paw_ver') !== V) {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('paw') === 0) localStorage.removeItem(k); });
+      localStorage.setItem('paw_ver', V);
+    }
+  } catch (e) {}
+  // 2) Ask the server for the latest version (bypassing the cache); reload once if this page is outdated
+  if (location.protocol.indexOf('http') === 0) {
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (latest) {
+        latest = (latest || '').trim();
+        if (latest && latest !== V && sessionStorage.getItem('paw_reload') !== latest) {
+          sessionStorage.setItem('paw_reload', latest);
+          if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+          if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+          location.replace(location.pathname + '?v=' + latest);
+        }
+      }).catch(function () {});
+  }
+  // 3) Versioned asset URLs, so a new version always downloads fresh CSS/JS
+  document.write('<link rel="stylesheet" href="assets/style.css?v=' + V + '">');
+})();
+</script>
 </head>
 <body>
 <canvas id="room" aria-label="Pixel room and nature scenes"></canvas>
@@ -62,12 +93,12 @@
 <div class="toast glass" id="toast"></div>
 <div class="caption" id="cap"><b id="capt"></b><i id="capl"></i></div>
 
-<script src="assets/pixel.js"></script>
-<script src="assets/music.js"></script>
-<script src="assets/scenes.js"></script>
-<script src="assets/wildlife.js"></script>
-<script src="assets/ambient.js"></script>
-<script src="assets/room.js"></script>
+<script>
+  // load order matters: room.js must be last
+  ['pixel', 'music', 'scenes', 'wildlife', 'ambient', 'room'].forEach(function (f) {
+    document.write('<script src="assets/' + f + '.js?v=' + PAW_VER + '"><\/script>');
+  });
+</script>
 <script>
 (function(){
   const $=id=>document.getElementById(id),M=PawMusic,R=PawRoom,AMB=PawAmbient;
