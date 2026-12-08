@@ -1,0 +1,15 @@
+{
+  "name": "PawHouse · Pixel",
+  "short_name": "PawHouse",
+  "description": "A calm pixel-art room with cats and dogs, nature scenes and study music.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#181425",
+  "theme_color": "#3e2731",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

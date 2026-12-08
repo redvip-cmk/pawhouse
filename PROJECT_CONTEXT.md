@@ -1,21 +1,21 @@
 ﻿# PROJECT CONTEXT
 - Path: C:\Users\cookie_cao\Downloads\pawhouse
-- Time: 2026-12-07 11:51
+- Time: 2026-12-08 08:09
 - Total files: 12
 
 ## 1. FILE LIST
 ```
 .gitignore  (0 KB)
 .nojekyll  (0 KB)
-index.html  (18.4 KB)
-README.md  (5.6 KB)
+index.html  (19.9 KB)
+README.md  (6.8 KB)
+version.txt  (0 KB)
 assets\ambient.js  (10.1 KB)
 assets\music.js  (28.8 KB)
 assets\pixel.js  (3.2 KB)
 assets\room.js  (49.6 KB)
 assets\scenes.js  (47.3 KB)
 assets\style.css  (12.6 KB)
-assets\vpop.js  (7.7 KB)
 assets\wildlife.js  (36.5 KB)
 ```
 
@@ -27,13 +27,44 @@ assets\wildlife.js  (36.5 KB)
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PawHouse · Pixel 🐾</title>
 <meta name="description" content="A pixel-art room with cats and dogs plus calm nature scenes (beach, cliffs, forest, stars, aurora…) and piano, lofi, US/UK oldies and Russian music for studying.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<!-- ===== Version & cache control =====
+     When you publish an update: bump BOTH this number and the one in version.txt (5 -> 6 -> 7 ...). -->
+<script>
+(function () {
+  var V = '5';
+  window.PAW_VER = V;
+  // 1) New version on this device -> clear old saved data (pets, current track, scene...)
+  try {
+    if (localStorage.getItem('paw_ver') !== V) {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('paw') === 0) localStorage.removeItem(k); });
+      localStorage.setItem('paw_ver', V);
+    }
+  } catch (e) {}
+  // 2) Ask the server for the latest version (bypassing the cache); reload once if this page is outdated
+  if (location.protocol.indexOf('http') === 0) {
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (latest) {
+        latest = (latest || '').trim();
+        if (latest && latest !== V && sessionStorage.getItem('paw_reload') !== latest) {
+          sessionStorage.setItem('paw_reload', latest);
+          if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+          if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+          location.replace(location.pathname + '?v=' + latest);
+        }
+      }).catch(function () {});
+  }
+  // 3) Versioned asset URLs, so a new version always downloads fresh CSS/JS
+  document.write('<link rel="stylesheet" href="assets/style.css?v=' + V + '">');
+})();
+</script>
 </head>
 <body>
 <canvas id="room" aria-label="Pixel room and nature scenes"></canvas>
@@ -87,12 +118,12 @@ assets\wildlife.js  (36.5 KB)
 <div class="toast glass" id="toast"></div>
 <div class="caption" id="cap"><b id="capt"></b><i id="capl"></i></div>
 
-<script src="assets/pixel.js"></script>
-<script src="assets/music.js"></script>
-<script src="assets/scenes.js"></script>
-<script src="assets/wildlife.js"></script>
-<script src="assets/ambient.js"></script>
-<script src="assets/room.js"></script>
+<script>
+  // load order matters: room.js must be last
+  ['pixel', 'music', 'scenes', 'wildlife', 'ambient', 'room'].forEach(function (f) {
+    document.write('<script src="assets/' + f + '.js?v=' + PAW_VER + '"><\/script>');
+  });
+</script>
 <script>
 (function(){
   const $=id=>document.getElementById(id),M=PawMusic,R=PawRoom,AMB=PawAmbient;
@@ -283,7 +314,8 @@ Offline piano and lofi keep working without a connection. Titles from online sou
 
 ## Structure
 ```
-index.html          UI + controls
+index.html          UI + controls + version/cache bootstrap
+version.txt         latest published version number (read by every visitor, never cached)
 assets/style.css    pixel UI
 assets/pixel.js     pixel renderer (low resolution, palette / posterize, dithering)
 assets/room.js      room, pet AI, toys, lighting
@@ -294,7 +326,34 @@ assets/music.js     piano + synthesized lofi + Audius + Radio Browser + Internet
 ```
 
 ## Deploy
-Push to a GitHub repository and enable **GitHub Pages** (branch `main`, folder `/root`). No build needed.
+Push the whole folder to a GitHub repository and enable **GitHub Pages** (branch `main`, folder `/root`). No build needed.
+Make sure `assets/vpop.js` from older versions is deleted from the repository.
+
+## Publishing an update
+1. Change the files you need.
+2. Bump the version in **two places** to the same number:
+   - `index.html` -> `var V = '5';`
+   - `version.txt` -> `5`
+3. Commit and wait 1-2 minutes for GitHub Pages.
+
+Every visitor's page checks `version.txt` (bypassing the cache). If it is newer than the page they have,
+the page reloads itself once at `?v=<new>` and downloads fresh CSS/JS (`?v=<new>` on every asset).
+When a device sees a new version for the first time, saved data (pet stats, current track, scene, volumes) is reset to defaults.
+
+## Changelog
+| Version | Changes |
+|---|---|
+| v5 | Final package: automatic update check (`version.txt`), versioned assets, old saved data cleared on update, `vpop.js` removed |
+| v4 | Wildlife: 59 small animal stories across 13 scenes |
+| v3 | Painterly scenes, slower motion, scene captions, English-only UI |
+| v2 | 13 nature scenes, random nature sounds, US/UK lofi, oldies, Russian music |
+| v1 | Pixel-art conversion of the pet room |
+
+````
+
+### version.txt
+````txt
+5
 
 ````
 
@@ -1818,81 +1877,6 @@ body.focus .focusbar{display:flex}
 .caption b{display:block;font-family:var(--pix);font-size:13px;letter-spacing:1px;margin-bottom:12px}
 .caption i{display:block;font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:400;line-height:1.5}
 body.focus .caption{display:none}
-
-````
-
-### assets\vpop.js
-````js
-/* =====================================================================
-   PawHouse · 🇻🇳 Nhạc trẻ (lofi / V-pop hiện đại)
-   Các bài này có bản quyền → KHÔNG tải file nhạc. Cách nghe hợp pháp:
-     1) Mở nhanh trên YouTube / Spotify / Zing MP3 (tab mới)
-     2) Dán link YouTube (video hoặc playlist) → phát ngay trong PawHouse
-        bằng trình phát nhúng chính thức của YouTube (IFrame Player API)
-   ===================================================================== */
-(function(){
-  const SONGS=[
-    ['Dự Báo Thời Tiết Hôm Nay Mưa','GREY D'],['Chàng Trai Bất Tử',''],['Có Hẹn Với Thanh Xuân','MONSTAR'],
-    ['Đi Về Nhà','Đen, JustaTee'],['Hai Triệu Năm','Đen, Biên'],['Mang Tiền Về Cho Mẹ','Đen'],
-    ['Bước Qua Nhau','Vũ.'],['Lạ Lùng','Vũ.'],['Đông Kiếm Em','Vũ.'],
-    ['Chuyện Đôi Ta','Emcee L (Da LAB), Muộii'],['Thức Giấc','Da LAB'],['Nàng Thơ','Hoàng Dũng'],
-    ['3107','W/n, Duongg, Nâu'],['Ngày Đầu Tiên','Đức Phúc'],['Waiting For You','MONO'],
-    ['Em Của Ngày Hôm Qua','Sơn Tùng M-TP'],['Chúng Ta Của Hiện Tại','Sơn Tùng M-TP'],['Muộn Rồi Mà Sao Còn','Sơn Tùng M-TP'],
-    ['Có Chàng Trai Viết Lên Cây','Phan Mạnh Quỳnh'],['Tháng Tư Là Lời Nói Dối Của Em','Hà Anh Tuấn'],['Một Bước Yêu Vạn Dặm Đau','Mr. Siro'],
-    ['Bên Trên Tầng Lầu','Tăng Duy Tân'],['See Tình','Hoàng Thùy Linh'],['Thằng Điên','JustaTee, Phương Ly'],
-    ['Ngủ Một Mình','HIEUTHUHAI'],['Tình Yêu Màu Nắng','Đoàn Thúy Trang, BigDaddy']];
-  const KEY='pawhouse_yt';
-  let my=JSON.parse(localStorage.getItem(KEY)||'[]');const save=()=>localStorage.setItem(KEY,JSON.stringify(my));
-  const enc=encodeURIComponent,esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const links=(q)=>({yt:'https://www.youtube.com/results?search_query='+enc(q),sp:'https://open.spotify.com/search/'+enc(q),zing:'https://zingmp3.vn/tim-kiem/tat-ca?q='+enc(q)});
-  function parseYT(u){u=u.trim();let m;
-    const list=(m=u.match(/[?&]list=([\w-]+)/))?m[1]:null;
-    const id=(m=u.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/))?m[1]:(/^[\w-]{11}$/.test(u)?u:null);
-    return id||list?{id,list}:null}
-
-  /* ---------- trình phát YouTube nhúng ---------- */
-  let yt=null,ytReady=false,pending=null,cur=-1;
-  function loadAPI(){if(window.YT&&YT.Player)return Promise.resolve();return new Promise(res=>{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};
-    if(!document.getElementById('ytapi')){const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';s.onerror=()=>toast('⚠️ Không tải được YouTube (kiểm tra mạng)');document.head.appendChild(s)}})}
-  function toast(t){const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
-  async function playItem(i){const it=my[i];if(!it)return;cur=i;
-    try{window.PawMusic&&PawMusic.state().playing&&PawMusic.pause()}catch(e){}
-    document.getElementById('ytbox').classList.add('show');paint();
-    await loadAPI();
-    const vars={autoplay:1,playsinline:1,rel:0,modestbranding:1};
-    if(it.list&&!it.id){vars.listType='playlist';vars.list=it.list}else if(it.list)vars.list=it.list;
-    if(!yt){yt=new YT.Player('ytframe',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',videoId:it.id||undefined,playerVars:vars,
-        events:{onReady:e=>{ytReady=true;e.target.playVideo()},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED&&!my[cur].list)next();if(e.data===YT.PlayerState.PLAYING){try{PawMusic.state().playing&&PawMusic.pause()}catch(x){}}paint()},
-                onError:()=>{toast('⚠️ Video không cho phép nhúng — mở trên YouTube nhé');}}});return}
-    if(it.id)yt.loadVideoById({videoId:it.id});else yt.loadPlaylist({listType:'playlist',list:it.list})}
-  function next(){if(!my.length)return;playItem((cur+1)%my.length)}
-  function stop(){try{yt&&yt.stopVideo()}catch(e){}document.getElementById('ytbox').classList.remove('show');cur=-1;paint()}
-  // khi nhạc PawHouse phát thì tạm dừng YouTube
-  setTimeout(()=>{try{PawMusic.on(s=>{if(s.playing&&yt&&ytReady&&yt.getPlayerState&&yt.getPlayerState()===1)yt.pauseVideo()})}catch(e){}},500);
-
-  /* ---------- giao diện tab ---------- */
-  function html(){
-    return`<div class="sec"><h4>📺 Playlist YouTube của bạn<span>${my.length} mục</span></h4>
-      <div class="ytadd"><input id="ytin" placeholder="Dán link YouTube (video hoặc playlist)…" autocomplete="off"><input id="ytname" placeholder="Tên (tuỳ chọn)" autocomplete="off"><button id="ytbtn">＋ Thêm</button></div>
-      ${my.length?my.map((it,i)=>`<div class="tr yt ${i===cur?'cur':''}" data-y="${i}"><i class="art">${it.id?`<img src="https://i.ytimg.com/vi/${esc(it.id)}/mqdefault.jpg" alt="" loading="lazy">`:'<span>📃</span>'}</i>
-        <div class="meta"><b>${esc(it.name||'Video YouTube')}</b><small>${it.list&&!it.id?'Playlist':'YouTube'}</small></div><button class="mini" data-del="${i}" title="Xoá">🗑</button></div>`).join('')
-        :'<p class="note">Mẹo: tìm “lofi nhạc trẻ” trên YouTube, copy link playlist rồi dán vào đây là nghe liên tục ngay trong PawHouse 🎧</p>'}</div>
-    <div class="sec"><h4>🇻🇳 Nhạc trẻ / lofi gợi ý<span>${SONGS.length} bài</span></h4>
-      <p class="note">Các bài này có bản quyền nên PawHouse không lưu nhạc. Bấm để nghe bản lofi trên nền tảng chính thức, hoặc copy link YouTube dán vào playlist ở trên.</p>
-      ${SONGS.map(([t,a],i)=>{const q=(t+' '+a+' lofi').trim(),L=links(q);return`<div class="tr vp"><i class="art"><span>🎤</span></i><div class="meta"><b>${esc(t)}</b><small>${esc(a||'—')}</small></div>
-        <a class="mini yt" href="${L.yt}" target="_blank" rel="noopener" title="Tìm bản lofi trên YouTube">▶ YouTube</a><a class="mini sp" href="${L.sp}" target="_blank" rel="noopener" title="Spotify">Spotify</a><a class="mini zg" href="${L.zing}" target="_blank" rel="noopener" title="Zing MP3">Zing</a></div>`}).join('')}</div>`}
-  function paint(){const host=document.getElementById('tracks');if(!host||host.dataset.tab!=='vpop')return;host.innerHTML=html();bind()}
-  function bind(){const $=id=>document.getElementById(id);
-    const add=()=>{const r=parseYT($('ytin').value);if(!r){toast('⚠️ Link YouTube chưa đúng');return}my.push({...r,name:$('ytname').value.trim()||(r.list&&!r.id?'Playlist YouTube':'Video YouTube')});save();paint();toast('✅ Đã thêm vào playlist');playItem(my.length-1)};
-    $('ytbtn').onclick=add;$('ytin').onkeydown=e=>{if(e.key==='Enter')add()};
-    document.querySelectorAll('[data-y]').forEach(el=>el.onclick=e=>{const d=e.target.closest('[data-del]');if(d){my.splice(+d.dataset.del,1);if(cur>=my.length)cur=-1;save();paint();return}playItem(+el.dataset.y)})}
-  window.PawVpop={render(host){host.dataset.tab='vpop';host.innerHTML=html();bind()},search(q){q=q.toLowerCase();return SONGS.filter(([t,a])=>(t+' '+a).toLowerCase().includes(q))},links,stop,next};
-  // khung video nổi
-  const box=document.createElement('div');box.id='ytbox';box.className='glass';
-  box.innerHTML='<div class="ytbar"><b>📺 YouTube</b><button id="ytnext" title="Bài tiếp">⏭</button><button id="ytmin" title="Thu nhỏ">▁</button><button id="ytclose" title="Tắt">✕</button></div><div class="ytwrap"><div id="ytframe"></div></div>';
-  document.body.appendChild(box);
-  document.getElementById('ytclose').onclick=stop;document.getElementById('ytnext').onclick=next;document.getElementById('ytmin').onclick=()=>box.classList.toggle('mini');
-})();
 
 ````
 

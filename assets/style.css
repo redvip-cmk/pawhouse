@@ -139,3 +139,34 @@ body.focus .focusbar{display:flex}
 .caption b{display:block;font-family:var(--pix);font-size:13px;letter-spacing:1px;margin-bottom:12px}
 .caption i{display:block;font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:400;line-height:1.5}
 body.focus .caption{display:none}
+
+
+/* ===== v6 · utilities panel, scene transition, misc ===== */
+.util{position:fixed;left:50%;top:76px;transform:translateX(-50%) translateY(-8px);width:min(820px,calc(100vw - 24px));max-height:calc(100vh - 190px);padding:12px;z-index:7;
+  opacity:0;pointer-events:none;transition:opacity .15s steps(3),transform .15s steps(3);display:flex;flex-direction:column;gap:10px}
+.util.open{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;overflow:auto;padding:2px 6px 6px 2px;scrollbar-width:thin}
+.usec{background:#fff8ec;border:2px solid var(--line);box-shadow:3px 3px 0 #181425;padding:8px 10px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.usec.wide{grid-column:1/-1}
+.usec h5{font-family:var(--pix);font-size:9px;line-height:1.6;color:var(--mut);margin:0;display:flex;justify-content:space-between;gap:8px}
+.mut{color:var(--mut);font-weight:600;font-size:11.5px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;padding:5px 9px;font-size:12px;background:var(--card2);border:2px solid var(--line)}
+.seg button:hover{background:#fee761}.seg button.on{background:#feae34;box-shadow:inset -2px -2px 0 #d77643}
+.seg.acts{justify-content:center}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.stats p{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin:2px 0;font-weight:600}
+.todo{list-style:none;padding:0;margin:0;display:grid;gap:3px;max-height:170px;overflow:auto}
+.todo li{display:flex;align-items:center;gap:6px;font-size:13px;padding:3px 4px;border-bottom:2px dashed var(--card2)}
+.todo li label{flex:1;display:flex;gap:6px;align-items:center;cursor:pointer;min-width:0}
+.todo li span{overflow:hidden;text-overflow:ellipsis}
+.todo li.done span{text-decoration:line-through;color:var(--mut)}
+.todo li button{all:unset;cursor:pointer;font-size:11px;padding:0 4px}.todo li button:hover{color:var(--acc)}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.jr{display:flex;align-items:center;gap:6px;font-size:11px}.jr span{font-size:15px}
+.jr i{flex:1;height:8px;background:#c28569;border:2px solid var(--line);position:relative}.jr i b{position:absolute;inset:0 auto 0 0;background:#63c74d}
+#bbar{cursor:pointer;background:#b8e0ff}#bbar[hidden]{display:none}
+#fade{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;background:#181425;transition:opacity .3s steps(5)}
+#fade.on{opacity:1}
+body.bare .top,body.bare .pets,body.bare .player,body.bare .hint,body.bare .lib,body.bare .scenes,body.bare .util{display:none!important}
+@media(max-width:620px){.util{top:120px}.ugrid{grid-template-columns:1fr}}

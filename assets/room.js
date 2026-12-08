@@ -1,5 +1,6 @@
 /* =====================================================================
    PawHouse · The room & the cats and dogs (canvas 2D, fully procedural)
+   v6: friendships, play-fights, perches, routines, weather, visitors, adaptive quality
    ===================================================================== */
 (function(){
   const view=document.getElementById('room'),vc=view.getContext('2d');
@@ -23,7 +24,7 @@
   const pets=PET_DEF.map((d,i)=>Object.assign({},d,{x:0,y:0,vx:0,face:1,state:'idle',tm:rnd(1,3),tx:0,ty:0,phase:rnd(0,9),blink:0,z:0,emote:null,emoteT:0,
     hunger:saved[d.id+'_h']??rnd(15,40),fun:saved[d.id+'_f']??rnd(55,80),energy:saved[d.id+'_e']??rnd(60,90),hold:false,_init:false}));
   const parts=[];                              // tim, sao, zzz…
-  let ball=null,yarn=null,laser=null,pointer={x:-1,y:-1,in:false};
+  let ball=null,yarn=null,laser=null,pointer={x:-1,y:-1,in:false,mv:0};
   const hooks=[];const emit=(ev,p)=>hooks.forEach(f=>f(ev,p));
 
   /* ---------------- small sound effects ---------------- */
@@ -36,6 +37,10 @@
     else if(type==='purr'){o.type='sawtooth';o.frequency.value=26;f.frequency.value=320;const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=24;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);
       g.gain.setValueAtTime(.035,now);g.gain.linearRampToValueAtTime(.0,now+1.3);o.start(now);o.stop(now+1.35);lfo.start(now);lfo.stop(now+1.35)}
     else if(type==='pop'){o.type='sine';f.frequency.value=4000;o.frequency.setValueAtTime(500,now);o.frequency.exponentialRampToValueAtTime(1100,now+.08);g.gain.linearRampToValueAtTime(.06,now+.01);g.gain.exponentialRampToValueAtTime(.001,now+.15);o.start(now);o.stop(now+.16)}
+    else if(type==='hiss'){const b=a.createBuffer(1,a.sampleRate*.5|0,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;
+      f.type='highpass';f.frequency.value=2800;s.connect(f);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.05,now+.05);g.gain.linearRampToValueAtTime(0,now+.45);s.start(now);s.stop(now+.5)}
+    else if(type==='chirp'){o.type='triangle';f.frequency.value=5000;for(let k=0;k<4;k++){const s=now+k*.09;o.frequency.setValueAtTime(1500,s);o.frequency.linearRampToValueAtTime(1900,s+.06);
+      g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.035,s+.01);g.gain.linearRampToValueAtTime(0,s+.07)}o.start(now);o.stop(now+.42)}
     else if(type==='chime'){[0,.18,.36].forEach((d,i)=>{const oo=a.createOscillator(),gg=a.createGain();oo.type='sine';oo.frequency.value=[784,988,1175][i];oo.connect(gg);gg.connect(a.destination);
       gg.gain.setValueAtTime(0,now+d);gg.gain.linearRampToValueAtTime(.08,now+d+.01);gg.gain.exponentialRampToValueAtTime(.001,now+d+1.4);oo.start(now+d);oo.stop(now+d+1.5)})}}
 
@@ -59,10 +64,16 @@
     L.rug={x:W*.5,y:FT+(H-FT)*.48,rx:W*.26,ry:(H-FT)*.3};
     L.bowlCat={x:W*.71,y:FT+(H-FT)*.18};L.bowlDog={x:W*.77,y:FT+(H-FT)*.22};
     L.bedDog={x:W*.085,y:FT+(H-FT)*.62};L.bedCat={x:W*.25,y:FT+(H-FT)*.35};
+    {const T=L.tree,ts=clamp(W*.035,30,52),SF=L.sofa,sh2=SF.w*.42,Wn=L.win;
+     L.spots=[{id:'sill',x0:Wn.x-Wn.w*.38,x1:Wn.x+Wn.w*.38,y:Wn.y+Wn.h+4,e:'🪟',name:'on the windowsill'},
+      {id:'post',x:T.x,y:T.y-ts*3.55,e:'😼',name:'on top of the cat tower'},{id:'post2',x:T.x+ts*.45,y:T.y-ts*1.9,e:'😺',name:'on the cat tower'},
+      {id:'sofa',x0:SF.x+SF.w*.15,x1:SF.x+SF.w*.4,y:SF.y-sh2*.42,e:'🛋️',dog:1,name:'on the sofa'},{id:'sofa2',x0:SF.x+SF.w*.6,x1:SF.x+SF.w*.85,y:SF.y-sh2*.42,e:'🛋️',dog:1,name:'on the sofa'}];
+     pets.forEach(p=>{if(p.perch){p.perch=null;p.state='idle';p.tm=.5}})}
     pets.forEach((p,i)=>{if(!p._init){p.x=W*(.3+i*.12);p.y=FT+(H-FT)*rnd(.3,.85);p._init=true}p.x=clamp(p.x,W*.04,W*.96);p.y=clamp(p.y,FT+(H-FT)*.12,YMAX())})}
-  function resize(){DPR=1;W=innerWidth;H=innerHeight;cv.width=W;cv.height=H;rc.setTransform(1,0,0,1,0,0);
+  function resize(){W=innerWidth;H=innerHeight;PawPixel.resize(W,H);
+    DPR=Math.min(1,Q.ss/PawPixel.PX);cv.width=Math.ceil(W*DPR);cv.height=Math.ceil(H*DPR);rc.setTransform(DPR,0,0,DPR,0,0);   // perf: draw at ~2x the pixel grid, not full res
     const vd=Math.min(2,devicePixelRatio||1);view.width=W*vd;view.height=H*vd;vc.setTransform(vd,0,0,vd,0,0);
-    PawPixel.resize(W,H);if(window.PawScenes)PawScenes.resize(PawPixel.w,PawPixel.h);layout();paintBG()}
+    if(window.PawScenes)PawScenes.resize(PawPixel.w,PawPixel.h);layout();paintBG()}
 
   /* ---------------- static background (walls, floor, furniture) ---------------- */
   function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
@@ -134,7 +145,7 @@
     // distant rooftops
     c.fillStyle=dl>.5?'rgba(120,140,160,.5)':'rgba(20,24,50,.85)';for(let i=0;i<7;i++){const bw=w/7,bh=h*(.18+((i*37)%5)*.04);c.fillRect(x+i*bw,y+h-bh,bw-3,bh);
       if(dl<.5){c.fillStyle='rgba(255,214,120,.8)';for(let k=0;k<3;k++)if((i*7+k*3)%4)c.fillRect(x+i*bw+4+k*8,y+h-bh+8,4,5);c.fillStyle='rgba(20,24,50,.85)'}}
-    c.restore();
+    drawWeather(x,y,w,h);c.restore();
     c.strokeStyle='#fbf6ee';c.lineWidth=10;c.strokeRect(x,y,w,h);c.lineWidth=6;c.beginPath();c.moveTo(x+w/2,y);c.lineTo(x+w/2,y+h);c.moveTo(x,y+h/2);c.lineTo(x+w,y+h/2);c.stroke();
     c.fillStyle='#fbf6ee';c.fillRect(x-14,y+h+4,w+28,10);
     // curtains
@@ -225,19 +236,20 @@
     c.strokeStyle=rgba(p.fur,.8);c.stroke();
     if(p.kind==='tux'||p.kind==='tabby'){const[tx,ty]=pts[16];fur(tx,ty,thick*.85,thick*.85,p.kind==='tux'?p.belly:'#fff1dd',seed+3,{tex:false})}}
   function drawPet(p){const s=sc(p)*1.12,st=p.state,cat=p.sp==='cat',seed=p.id.charCodeAt(0)*7+p.id.length;
-    const walk=['walk','run','chase','laser','return','zoom','come','goeat','gosleep','beg'].includes(st)&&Math.abs(p.vx)+Math.abs(p.vy)>2;
-    const fast=['run','zoom','laser','chase','return','come'].includes(st);
+    const walk=['walk','run','chase','laser','return','zoom','come','goeat','gosleep','beg','play','flee','stalk','hunt','goride'].includes(st)&&Math.abs(p.vx)+Math.abs(p.vy)>2;
+    const fast=['run','zoom','laser','chase','return','come','play','flee','hunt','goride'].includes(st);
     const ph=t*(fast?14:7.5)+p.phase;
     c.save();c.translate(p.x,p.y);
-    const sh=c.createRadialGradient(0,0,0,0,0,s*.55);sh.addColorStop(0,'rgba(60,35,20,.28)');sh.addColorStop(1,'rgba(60,35,20,0)');c.fillStyle=sh;c.beginPath();c.ellipse(0,1,s*.55,s*.12,0,0,TAU);c.fill();
+    if(p.z<s*.9&&!p.riding){const sh=c.createRadialGradient(0,0,0,0,0,s*.55);sh.addColorStop(0,'rgba(60,35,20,.28)');sh.addColorStop(1,'rgba(60,35,20,0)');c.fillStyle=sh;c.beginPath();c.ellipse(0,1,s*.55,s*.12,0,0,TAU);c.fill()}
     c.translate(0,-p.z);
     if(st==='sleep'){c.scale(p.face,1);drawSleep(p,s,cat,seed);c.restore();return}
-    const bounce=walk?Math.abs(Math.sin(ph))*s*(fast?.05:.03):Math.sin(t*2+p.phase)*s*.01;
+    const bounce=walk?Math.abs(Math.sin(ph))*s*(fast?.05:.03):st==='groove'?Math.abs(Math.sin(t*5+p.phase))*s*.035:Math.sin(t*2+p.phase)*s*.01;
     const br=walk?1:1+Math.sin(t*2+p.phase)*.018;
     c.translate(0,-bounce);c.scale(p.face,1);
-    const sit=['idle','groom','wag','beg','petted'].includes(st),eat=st==='eat',corgi=p.kind==='corgi';
+    if(st==='stalk')c.scale(1.08,.8);else if(st==='stretch'){const k=Math.sin(clamp((1.8-p.tm)/1.8,0,1)*Math.PI);c.scale(1+.16*k,1-.22*k)}else if(st==='scratch')c.scale(1,1+Math.sin(t*14)*.04);
+    const sit=['idle','groom','wag','beg','petted','groove','perch','ride','bark','tussle','sniff','scratch'].includes(st),eat=st==='eat'||st==='sniff',corgi=p.kind==='corgi';
     const legL=s*(corgi?.1:.16),bw=s*(corgi?.42:.36),bh=s*.2*br,by=-legL-bh*.85;
-    const happy=['wag','petted','return','chase','come'].includes(st)||(!cat&&p.fun>70);
+    const happy=['wag','petted','return','chase','come','play','flee','tussle','groove','ride'].includes(st)||(!cat&&p.fun>70);
     const wag=happy?Math.sin(t*(cat?6:18))*.5:Math.sin(t*1.8+p.phase)*.18;
     // ---- tail ----
     c.save();c.translate(-bw*.9,by-bh*.25);
@@ -268,7 +280,7 @@
     // ---- head ----
     const hr=s*(cat?.3:.31);
     let hx=bw*.78,hy=by-bh*.55-hr*.55;if(sit){hy-=s*.08;hx-=s*.02}if(eat){hy+=s*.2;hx+=s*.1}
-    const tilt=st==='petted'?Math.sin(t*3)*.12:(st==='idle'?Math.sin(t*.7+p.phase)*.07:0)+(eat?.3:0)+(st==='groom'?Math.sin(t*5)*.05:0);
+    const tilt=st==='groove'?Math.sin(t*5+p.phase)*.16:st==='bark'?-.15:st==='petted'?Math.sin(t*3)*.12:(st==='idle'?Math.sin(t*.7+p.phase)*.07:0)+(eat?.3:0)+(st==='groom'?Math.sin(t*5)*.05:0);
     c.save();c.translate(hx,hy);c.rotate(tilt);
     // tai
     const earFn=side=>{c.save();c.scale(side,1);const big=corgi?1.3:p.kind==='shiba'?1:1.05,ex=hr*.5,flick=(cat&&Math.sin(t*1.3+p.phase*3)>.97)?.22:0;c.rotate(flick);
@@ -293,7 +305,7 @@
     const er=hr*(cat?.23:.19),ex=hr*(cat?.4:.37),ey=hr*.02;
     const look=pointer.in?[clamp((pointer.x-p.x)/W*6*p.face,-1,1),clamp((pointer.y-p.y)/H*6,-1,1)]:[.25,0];
     const dil=(st==='laser'||st==='chase'?1:0)*.6+(isNight()?.45:0)+(st==='petted'?.2:0);
-    if(st==='petted'||st==='wag'||st==='return'){closedEye(-ex,ey,er,true);closedEye(ex,ey,er,true)}
+    if(st==='petted'||st==='wag'||st==='return'||st==='groove'){closedEye(-ex,ey,er,true);closedEye(ex,ey,er,true)}
     else if(st==='groom'||p.blink>0){closedEye(-ex,ey,er,false);closedEye(ex,ey,er,false)}
     else{realEye(-ex,ey,er,p.eye,cat,look,clamp(dil,0,.9),0);realEye(ex,ey,er,p.eye,cat,look,clamp(dil,0,.9),0);
       if(p.energy<22&&!fast){c.fillStyle=p.fur;c.beginPath();c.ellipse(-ex,ey-er*.55,er*1.15,er*.55,0,0,TAU);c.ellipse(ex,ey-er*.55,er*1.15,er*.55,0,0,TAU);c.fill()}}
@@ -312,7 +324,7 @@
       c.fillStyle='#0a0605';c.beginPath();c.ellipse(-hr*.05,my-hr*.05,hr*.025,hr*.018,.3,0,TAU);c.ellipse(hr*.05,my-hr*.05,hr*.025,hr*.018,-.3,0,TAU);c.fill();
       c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(-hr*.04,my-hr*.12,hr*.04,hr*.016,0,0,TAU);c.fill()}
     c.strokeStyle='rgba(70,40,32,.85)';c.lineWidth=Math.max(1.1,hr*.04);c.lineCap='round';
-    const open=st==='beg'||eat||(st==='petted'&&!cat)||(st==='laser'&&Math.sin(t*6)>.6)||(!cat&&happy);
+    const open=st==='beg'||eat||(st==='bark'&&Math.sin(t*12)>0)||st==='tussle'||(st==='petted'&&!cat)||(st==='laser'&&Math.sin(t*6)>.6)||(!cat&&happy);
     c.beginPath();c.moveTo(0,my+hr*.01);c.lineTo(0,my+hr*.07);c.stroke();
     if(open){c.fillStyle='#b94a55';c.beginPath();c.moveTo(-hr*.1,my+hr*.07);c.quadraticCurveTo(0,my+hr*.25,hr*.1,my+hr*.07);c.closePath();c.fill();
       if(!cat){c.fillStyle='#f0899a';c.beginPath();c.ellipse(hr*.01,my+hr*.2,hr*.07,hr*.1,0,0,TAU);c.fill()}}
@@ -354,15 +366,19 @@
 
   /* ---------------- pet AI ---------------- */
   const speed=(p,run)=>sc(p)*(run?3.6:1.25);
-  function goTo(p,x,y,st,run){p.tx=clamp(x,W*.04,W*.96);p.ty=clamp(y,FT+(H-FT)*.1,YMAX());p.state=st;p.run=!!run}
+  function goTo(p,x,y,st,run){unperch(p);p.then=null;p.tx=clamp(x,W*.04,W*.96);p.ty=clamp(y,FT+(H-FT)*.1,YMAX());p.state=st;p.run=!!run}
   function emote(p,e,dur=2.2){p.emote=e;p.emoteT=dur}
   function decide(p){
+    const wasSleep=p.state==='sleep';if(p.pair)endPair(p.pair,false);unperch(p);p.sunny=false;p.tgt=null;p.prey=null;p.cuddle=null;
+    if(wasSleep&&Math.random()<.55){p.state='stretch';p.tm=1.8;emote(p,'🥱',1.4);return}
     p.tm=rnd(2,5);const cat=p.sp==='cat',night=isNight(),bowl=cat?L.bowlCat:L.bowlDog,food=cat?G.bowl.cat:G.bowl.dog;
     if(G.focus&&Math.random()<.85){const B=cat?L.bedCat:L.bedDog;goTo(p,B.x+rnd(-20,20),B.y+rnd(-6,6),'gosleep');return}
-    if(p.energy<22||(night&&Math.random()<(cat?.15:.55))){const B=cat?L.bedCat:L.bedDog;goTo(p,B.x+rnd(-25,25),B.y+rnd(-6,6),'gosleep');return}
+    if(p.energy<22||(night&&Math.random()<(cat?.15:.55))){const fr=pets.find(q=>q!==p&&q.state==='sleep'&&!q.perch&&getB(p,q)>62);
+      if(fr&&Math.random()<.6){goTo(p,fr.x+sc(p)*.75*(fr.x>W/2?-1:1),fr.y+rnd(-4,4),'gosleep');p.cuddle=fr}else{const B=cat?L.bedCat:L.bedDog;goTo(p,B.x+rnd(-25,25),B.y+rnd(-6,6),'gosleep')}return}
     if(p.hunger>55){if(food>.05){goTo(p,bowl.x-sc(p)*.6,bowl.y+4,'goeat');return}goTo(p,bowl.x-sc(p)*.9,bowl.y+10,'beg');emote(p,'🍽️');return}
     if(cat&&yarn&&Math.random()<.5){goTo(p,yarn.x,yarn.y,'chase',true);return}
     if(!cat&&ball&&!ball.held&&ball.z<1&&Math.random()<.5){goTo(p,ball.x,ball.y,'chase',true);return}
+    if(!G.focus&&social(p))return;
     const r=Math.random();
     if(r<.42)goTo(p,rnd(W*.06,W*.94),rnd(FT+(H-FT)*.15,YMAX()),'walk');
     else if(r<.66){p.state='idle';p.tm=rnd(2,5)}
@@ -373,28 +389,44 @@
     const cat=p.sp==='cat';
     p.hunger=clamp(p.hunger+dt*(p.state==='eat'?-14:.12),0,100);
     p.fun=clamp(p.fun-dt*.1,0,100);
-    p.energy=clamp(p.energy+dt*(p.state==='sleep'?2.2:(p.state==='run'||p.state==='zoom'||p.state==='chase'||p.state==='laser'?-.6:-.05)),0,100);
+    p.energy=clamp(p.energy+dt*(p.state==='sleep'?2.2:(['run','zoom','chase','laser','play','flee','tussle','hunt'].includes(p.state)?-.6:-.05)),0,100);
+    if(p.perch)p.z+=(p.pz-p.z)*Math.min(1,dt*7);
     if(p.emoteT>0)p.emoteT-=dt;
     // cats prioritise the laser
-    if(cat&&laser&&p.state!=='eat'){if(p.state==='sleep'){if(Math.random()<dt*.5){p.state='idle';emote(p,'❗',1)}}else{p.state='laser';p.tx=laser.x;p.ty=clamp(laser.y,FT+(H-FT)*.1,YMAX());p.run=true}}
+    if(cat&&laser&&p.state!=='eat'){if(p.state==='sleep'){if(Math.random()<dt*.5){p.state='idle';emote(p,'❗',1)}}else{if(p.perch||p.riding)unperch(p);if(p.pair)endPair(p.pair,false);p.state='laser';p.tx=laser.x;p.ty=clamp(laser.y,FT+(H-FT)*.1,YMAX());p.run=true}}
     else if(p.state==='laser'){p.state='idle';p.tm=rnd(1,2)}
-    const moving=['walk','zoom','chase','return','goeat','gosleep','beg','laser','come'].includes(p.state);
+    const moving=['walk','zoom','chase','return','goeat','gosleep','beg','laser','come','play','flee','stalk','hunt','goride'].includes(p.state);
     if(moving){
       if(p.state==='chase'){const tg=cat?yarn:ball;if(!tg||(ball&&tg===ball&&ball.held)){p.state='idle';p.tm=1}else{p.tx=tg.x;p.ty=tg.y}}
-      const dx=p.tx-p.x,dy=(p.ty-p.y)*1.4,d=Math.hypot(dx,dy),v=speed(p,p.run||p.state==='laser')*(p.state==='laser'?1.25:1);
+      if(p.tgt){const q=p.tgt();if(!q){p.state='idle';p.tm=1;p.tgt=null;p.prey=null}else{p.tx=clamp(q.x,W*.04,W*.96);p.ty=clamp(q.y,FT+(H-FT)*.1,YMAX())}
+        if((p.state==='hunt'||p.state==='goride')&&(p.huntT+=dt)>10){p.state='idle';p.tm=1;p.tgt=null;p.prey=null}}
+      if(p.state==='stalk'&&p.prey==='ptr'&&(t-pointer.mv<.2||!pointer.in||pointer.y<FT))pounce(p,'😼');
+      if(p.state==='play'){const b=p.buddy;p.chaseT+=dt;if(!b||b.state!=='flee'||p.chaseT>9){emote(p,'😮‍💨',1.2);endPair(p.pair,false)}else{p.tx=b.x-sc(p)*.4*Math.sign(b.x-p.x||1);p.ty=b.y}}
+      const dx=p.tx-p.x,dy=(p.ty-p.y)*1.4,d=Math.hypot(dx,dy),v=speed(p,p.run||p.state==='laser')*(p.state==='laser'?1.25:p.state==='flee'?.8:p.state==='stalk'?.42:1);
       if(Math.abs(dx)>2)p.face=dx>0?1:-1;
       if(d<Math.max(4,v*dt*1.2)){p.vx=p.vy=0;arrive(p)}else{p.vx=dx/d*v;p.vy=dy/d*v/1.4;p.x+=p.vx*dt;p.y+=p.vy*dt}
     }else{p.vx=p.vy=0;p.tm-=dt;if(p.state==='sleep'){if(p.energy>=99&&!G.focus&&!(isNight()&&!cat&&Math.random()<.995))p.tm=Math.min(p.tm,0);else p.tm=1}
       if(p.state==='eat'){const k=cat?'cat':'dog';G.bowl[k]=Math.max(0,G.bowl[k]-dt*.035);if(p.hunger<6||G.bowl[k]<=0){p.state='idle';p.tm=2;emote(p,'😋')}else p.tm=1}
+      if(['tussle','bark','groove','ride','perch','scratch'].includes(p.state))live(p,dt);
       if(p.tm<=0)decide(p)}
     // jump while chasing the laser
     if(p.state==='laser'&&laser&&Math.hypot(p.x-laser.x,p.y-laser.y)<sc(p)*.6&&p.z<=0&&Math.random()<.05)p.jz=sc(p)*1.4;
+    if(!p.jz&&p.z>0&&!p.perch&&!p.riding)p.jz=-.01;
     if(p.jz){p.z+=p.jz*dt*4;p.jz-=sc(p)*dt*9;if(p.z<=0){p.z=0;p.jz=0}}
     if(p.state==='sleep'&&Math.random()<dt*.7)parts.push({k:'z',x:p.x+sc(p)*.3*p.face,y:p.y-sc(p)*.55,vy:-14,vx:rnd(4,10),l:2.2,L:2.2,s:rnd(10,16)})}
   function arrive(p){const cat=p.sp==='cat';
+    if(p.state==='walk'&&p.then){const n=p.then;p.then=null;p.state=n.st;p.tm=n.tm;if(n.f)n.f(p);if(n.e)emote(p,n.e,1.4);return}
     switch(p.state){
+      case 'play':{const b=p.buddy;if(b&&b.state==='flee'){p.state=b.state='tussle';b.vx=b.vy=0;p.tm=b.tm=rnd(1.8,2.8);p.lead=true;b.lead=false;faceTo(p,b);faceTo(b,p);
+        if(Math.random()<.5)sfx(cat?'meow':'bark');parts.push({k:'t',ch:'💥',x:(p.x+b.x)/2,y:p.y-sc(p)*.6,vx:0,vy:-20,l:.6,L:.6,s:18})}else endPair(p.pair,false);break}
+      case 'flee':{const b=p.buddy;if(b&&b.state==='play'&&b.buddy===p)fleeSpot(p,b);else{p.state='idle';p.tm=1;p.pair=null;p.buddy=null}break}
+      case 'stalk':pounce(p,'🐾');break;
+      case 'hunt':{const bf=env.bf;if(p.prey==='vac'){p.state='bark';p.tm=rnd(1.5,2.5);p.prey=null;p.tgt=null;break}
+        if(bf&&!bf.leave&&bf.h<sc(p)*2.4){p.jz=sc(p)*rnd(1.3,1.8);bf.scare=1.5;emote(p,Math.random()<.3?'😹':'🦋',1.2);p.fun=Math.min(100,p.fun+10);sfx('pop')}
+        p.state='idle';p.tm=rnd(.8,1.6);p.tgt=null;p.prey=null;break}
+      case 'goride':if(vac&&!vac.leave&&!vac.rider){p.state='ride';p.riding=true;vac.rider=p;p.tm=rnd(8,16);p.tgt=null;emote(p,'😎',1.6)}else{p.state='idle';p.tm=1;p.tgt=null}break;
       case 'goeat':p.state='eat';p.face=1;p.tm=1;break;
-      case 'gosleep':p.state='sleep';p.tm=1;break;
+      case 'gosleep':p.state='sleep';p.tm=1;if(p.cuddle){emote(p,'💞',1.6);addB(p,p.cuddle,2);hearts(p.x,p.y-sc(p)*.6,2)}else if(p.sunny)emote(p,'☀️',1.6);break;
       case 'beg':p.state='idle';p.tm=rnd(2,3);emote(p,'🍽️');if(Math.random()<.5)sfx(cat?'meow':'bark');break;
       case 'chase':
         if(!cat&&ball&&!ball.held){ball.held=p;p.fun=Math.min(100,p.fun+15);goTo(p,W*rnd(.35,.65),FT+(H-FT)*rnd(.5,.85),'return');emote(p,'🎾',1.4)}
@@ -405,6 +437,185 @@
       case 'laser':break;
       case 'come':p.state='petted';p.tm=2;emote(p,'💕');break;
       default:p.state='idle';p.tm=rnd(1,3)}}
+
+
+  /* =====================================================================
+     v6 · social life, daily routines and room environment
+     ===================================================================== */
+  // ---- friendship between every pair of pets (saved) ----
+  const BK='pawhouse_bond',bond=JSON.parse(localStorage.getItem(BK)||'{}');
+  const bkey=(a,b)=>a.id<b.id?a.id+'|'+b.id:b.id+'|'+a.id;
+  const getB=(a,b)=>bond[bkey(a,b)]??(a.sp===b.sp?(a.sp==='dog'?72:62):45);
+  const addB=(a,b,v)=>{bond[bkey(a,b)]=clamp(getB(a,b)+v,0,100)};
+  const FREE=['idle','walk','groom','wag','groove'];
+  const isFree=p=>FREE.includes(p.state)&&!p.perch&&!p.pair&&!p.riding;
+  const musicOn=()=>{try{return PawMusic.state().playing}catch(e){return false}};
+  const floorY=(a,b)=>rnd(FT+(H-FT)*a,Math.max(FT+(H-FT)*a+1,Math.min(YMAX(),FT+(H-FT)*b)));
+  const faceTo=(p,q)=>{p.face=q.x>p.x?1:-1};
+  const spotFree=s=>!s.by||(s.by.perch!==s&&!(s.by.then&&s.by.then.spot===s));
+  function puff(x,y,ch,n=1,s=14){for(let i=0;i<n;i++)parts.push({k:'t',ch:Array.isArray(ch)?pick(ch):ch,x:x+rnd(-10,10),y:y+rnd(-4,4),vx:rnd(-18,18),vy:rnd(-35,-18),l:rnd(.6,1.1),L:1.1,s})}
+
+  function unperch(p){if(p.perch){p.perch.by=null;p.perch=null}if(p.riding){p.riding=false;if(vac&&vac.rider===p)vac.rider=null}}
+  function unride(p){unperch(p);p.state='idle';p.tm=rnd(1,2);p.jz=sc(p)*.7;p.y=clamp(p.y+rnd(6,14),FT+(H-FT)*.1,YMAX());emote(p,'😸',1)}
+  function goPerch(p,s,e,tm){const x=s.x0!=null?rnd(s.x0,s.x1):s.x;goTo(p,x,FT+(H-FT)*.11,'walk');s.by=p;
+    p.then={spot:s,st:'perch',tm:tm||rnd(8,18),f:a=>{a.perch=s;a.pz=Math.max(0,a.y-s.y);a.face=pick([-1,1]);emote(a,e||s.e,1.4)}}}
+
+  // ---- play: tag + play-fighting, several rounds, roles swap ----
+  function startPlay(a,b){const pr={a,b,rounds:(rnd(2,4))|0};a.pair=b.pair=pr;a.buddy=b;b.buddy=a;chaseRole(a,b);emote(a,a.sp==='cat'?'😼':'😆',1.2);emote(b,'❗',1)}
+  function chaseRole(ch,fl){ch.state='play';ch.run=true;ch.chaseT=0;fl.state='flee';fl.run=true;fleeSpot(fl,ch)}
+  function fleeSpot(fl,ch){const away=fl.x>ch.x?1:-1;let x=fl.x+away*rnd(W*.12,W*.3);if(x<W*.06||x>W*.94)x=W*(fl.x>W/2?rnd(.15,.4):rnd(.6,.85));fl.tx=x;fl.ty=floorY(.15,1)}
+  function endPair(pr,happy){if(!pr)return;[pr.a,pr.b].forEach(q=>{if(q.pair!==pr)return;q.pair=null;q.buddy=null;q.state=happy&&q.sp==='dog'?'wag':'idle';q.tm=rnd(1.5,3)});
+    if(happy){addB(pr.a,pr.b,5);[pr.a,pr.b].forEach(q=>{q.fun=Math.min(100,q.fun+12);emote(q,pick(['💖','😆','🥳']),1.6)})}}
+
+  function greet(a,b){if(Math.hypot(a.x-b.x,a.y-b.y)>sc(a)*2.4){a.state='idle';a.tm=1;return}
+    faceTo(a,b);const bd=getB(a,b);
+    if(b.state==='sleep'){emote(a,'🤫',1.4);a.tm=1.5;return}
+    if(!isFree(b)){emote(a,'🤷',1.2);a.tm=1;return}
+    faceTo(b,a);b.state='sniff';b.tm=2.2;b.vx=b.vy=0;
+    if(a.sp!==b.sp&&bd<35){const k=a.sp==='cat'?a:b,d=k===a?b:a;emote(k,'😾',1.6);emote(d,'😟',1.4);sfx('hiss');addB(a,b,2);
+      goTo(k,clamp(k.x+(k.x>d.x?1:-1)*W*.3,W*.05,W*.95),floorY(.2,1),'zoom',true);return}
+    addB(a,b,3);emote(a,bd>70?'💕':bd>50?'😊':'👃',1.6);emote(b,bd>70?'💞':'👃',1.6);if(bd>70)hearts((a.x+b.x)/2,a.y-sc(a)*.9,3)}
+
+  function pounce(p,e){p.jz=sc(p)*rnd(1.1,1.5);p.state='idle';p.tm=rnd(1,2);p.tgt=null;emote(p,e,1.2);p.fun=Math.min(100,p.fun+8);
+    const d=p.prey;p.prey=null;if(d&&typeof d==='object'){emote(d,'❗',1.2);if(d.state==='sleep'){d.state='idle';d.tm=1;d.energy=Math.max(d.energy,45)}
+      addB(p,d,getB(p,d)>50?2:-2);if(d.sp==='dog'&&d.energy>35&&!d.pair&&d.state!=='eat'&&Math.random()<.55)startPlay(d,p)}}
+  function startHunt(p){p.state='hunt';p.run=true;p.huntT=0;p.prey='bug';p.tgt=()=>env.bf&&!env.bf.leave?{x:env.bf.x,y:env.bf.fy}:null;emote(p,'👀',1)}
+
+  // ---- what a pet might do on its own (called from decide) ----
+  function social(p){const cat=p.sp==='cat',h=hourNow(),dl=daylight(),others=pets.filter(q=>q!==p);
+    if(cat&&env.bf&&!env.bf.leave&&p.energy>25&&Math.random()<.5){startHunt(p);return true}
+    if(vac&&!vac.leave){if(!cat&&Math.random()<.35){p.state='bark';p.tm=rnd(2,3);return true}
+      if(cat&&!vac.rider&&Math.random()<.25){goRide(p);return true}}
+    if(Math.random()<.16){const cand=others.filter(isFree);if(cand.length){
+      cand.sort((x,y)=>getB(p,y)-getB(p,x));const b=Math.random()<.7?cand[0]:pick(cand),bd=getB(p,b);
+      if(p.energy>40&&b.energy>40&&bd>55&&(p.sp===b.sp||bd>65)){startPlay(p,b);return true}
+      goTo(p,b.x-sc(p)*.8*Math.sign(b.x-p.x||1),b.y,'walk');p.then={st:'sniff',tm:2.2,f:a=>greet(a,b)};emote(p,'💬',1);return true}}
+    if(cat&&Math.random()<.07){const d=others.find(q=>q.sp==='dog'&&['idle','sleep','eat','groove'].includes(q.state)&&!q.perch);
+      if(d){p.state='stalk';p.run=false;p.prey=d;p.tgt=()=>({x:d.x-d.face*sc(d)*.55,y:d.y});emote(p,'👀',1.4);return true}}
+    if(cat&&pointer.in&&G.tool==='hand'&&pointer.y>FT&&t-pointer.mv>2.5&&Math.random()<.4&&!pets.some(q=>q.prey==='ptr')){
+      p.state='stalk';p.run=false;p.prey='ptr';p.tgt=()=>pointer;emote(p,'👀',1.4);return true}
+    if(Math.random()<(cat?.14:.05)){const sp=L.spots.filter(s=>spotFree(s)&&(cat||s.dog));if(sp.length){goPerch(p,pick(sp));return true}}
+    if(cat&&L.sunP&&dl>.7&&env.rain<.2&&Math.random()<.12){goTo(p,L.sunP.x+rnd(-20,20),L.sunP.y+rnd(-8,8),'gosleep');p.sunny=true;return true}
+    if(musicOn()&&!G.focus&&Math.random()<.2){p.state='groove';p.tm=rnd(4,8);emote(p,'🎵',1.2);return true}
+    if(h>=18&&h<23&&Math.random()<.12){goTo(p,L.lamp.x+rnd(W*.06,W*.2),floorY(.3,.6),'walk');p.then={st:'idle',tm:rnd(5,9),e:'🛋️'};return true}
+    if(!cat&&Math.random()<.05){goTo(p,L.plant.x-sc(p)*.7,FT+(H-FT)*.12,'walk');p.then={st:'sniff',tm:2.5,e:'🌱',f:a=>a.face=1};return true}
+    if(cat&&Math.random()<.07){goTo(p,L.tree.x-sc(p)*.55,FT+(H-FT)*.12,'walk');p.then={st:'scratch',tm:2.6,e:'🐾',f:a=>a.face=1};return true}
+    return false}
+  function goRide(p){p.state='goride';p.run=true;p.huntT=0;p.tgt=()=>vac&&!vac.leave&&!vac.rider?{x:vac.x,y:vac.y}:null;emote(p,'😼',1)}
+
+  // ---- per-frame life of special states ----
+  function live(p,dt){const s=sc(p);
+    if(p.state==='tussle'){const b=p.buddy;if(!b||b.state!=='tussle'){p.pair=null;p.state='idle';p.tm=1;return}
+      faceTo(p,b);if(p.z<=0&&!p.jz&&Math.random()<dt*2.5)p.jz=s*rnd(.5,1);
+      if(Math.random()<dt*2)puff((p.x+b.x)/2,p.y-s*.3,['💨','✨','💢']);
+      if(p.tm<=0){if(!p.lead){p.tm=.3;return}const pr=p.pair;if(pr&&--pr.rounds>0&&p.energy>25&&b.energy>25){p.lead=false;chaseRole(b,p)}else endPair(pr,true)}}
+    else if(p.state==='bark'){if(vac)p.face=vac.x>p.x?1:-1;if(Math.random()<dt*.7){sfx('bark');emote(p,'❗',.8)}
+      if(p.tm<=0&&vac&&!vac.leave&&Math.random()<.6){p.state='hunt';p.run=false;p.huntT=0;p.prey='vac';p.tgt=()=>vac&&{x:vac.x-sc(p)*1.1*(vac.x>p.x?1:-1),y:vac.y}}}
+    else if(p.state==='groove'){if(Math.random()<dt*1.1)parts.push({k:'t',ch:pick(['♪','♫','♩']),x:p.x+rnd(-10,10),y:p.y-s*.95,vx:rnd(-12,12),vy:-30,l:1.3,L:1.3,s:rnd(14,19),col:pick(['#7a5af8','#e43b44','#124e89','#3e8948'])});if(!musicOn())p.tm=Math.min(p.tm,.2)}
+    else if(p.state==='ride'){if(!vac||vac.leave){unride(p);return}p.x=vac.x;p.y=vac.y+1;p.z=vac.r*.3;p.face=Math.cos(vac.a)>0?1:-1;if(p.tm<=0)unride(p)}
+    else if(p.state==='perch'){if(p.tm<=0&&p.energy<85&&Math.random()<.45){p.state='sleep';p.tm=1}}
+    else if(p.state==='scratch'){if(Math.random()<dt*4)puff(p.x+p.face*s*.4,p.y-s*.6,'·',1,12)}}
+
+  /* ---------------- environment: weather, sun patch, visitors ---------------- */
+  const NOW=new Date(),MON=NOW.getMonth();
+  const env={weather:'clear',wT:rnd(90,200),rain:0,snow:0,flash:0,thT:rnd(20,40),rsT:0,evT:rnd(18,30),bird:null,bf:null,
+    winter:MON===11||MON<=1,xmas:MON===11||(MON===0&&NOW.getDate()<7),motes:Array.from({length:12},()=>[Math.random(),Math.random(),rnd(0,9)])};
+  let vac=null;
+  function thunder(){if(G.scene!=='room')return;try{window.PawAmbient&&PawAmbient.play('thunder')}catch(e){}
+    pets.filter(p=>p.sp==='dog'&&isFree(p)&&Math.random()<.5).forEach(p=>{const B=L.bedDog;goTo(p,B.x+rnd(-25,25),B.y+rnd(-6,6),'gosleep');emote(p,'😨',1.6)});
+    pets.filter(p=>p.sp==='cat'&&p.state==='sleep'&&Math.random()<.4).forEach(p=>emote(p,'🙀',1.2))}
+  function stepEnv(dt){
+    env.wT-=dt;if(env.wT<=0){const r=Math.random();env.weather=env.weather!=='clear'?'clear':(env.winter?(r<.6?'snow':'rain'):'rain');
+      env.wT=env.weather==='clear'?rnd(180,420):rnd(120,280);emit('weather',env.weather)}
+    const k=Math.min(1,dt*.15);env.rain+=((env.weather==='rain'?1:0)-env.rain)*k;env.snow+=((env.weather==='snow'?1:0)-env.snow)*k;
+    if(env.rain>.6){env.thT-=dt;if(env.thT<=0){env.thT=rnd(30,70);env.flash=1;setTimeout(thunder,rnd(700,1800))}
+      if(G.scene==='room'&&(env.rsT-=dt)<=0){env.rsT=rnd(5,8);try{window.PawAmbient&&PawAmbient.play('rain')}catch(e){}}}
+    if(env.flash>0)env.flash=Math.max(0,env.flash-dt*2.2);
+    if(G.scene!=='room')return;
+    if((env.evT-=dt)<=0){env.evT=rnd(28,60);const ev=[];if(!env.bird&&env.rain<.3&&daylight()>.2)ev.push('bird','bird');if(!env.bf)ev.push('bug');if(!vac&&!G.focus&&daylight()>.3)ev.push('vacuum');if(ev.length)spawn(pick(ev))}
+    stepBird(dt);stepBug(dt);stepVac(dt)}
+  function spawn(k){
+    if(k==='bird'){const d=Math.random()<.5?1:-1;env.bird={ph:'in',t:0,d,x:d>0?-.1:1.1,lx:rnd(.25,.75),hy:0,peck:0,stay:rnd(10,16),col:pick([['#8a6a4a','#e8d8c0'],['#4a78d0','#f0a060'],['#c8302a','#a82820'],['#6a5a50','#e07040']])}}
+    else if(k==='bug'){const night=isNight(),fy=FT+(H-FT)*.15;env.bf={x:L.win.x,fy,h:fy-(L.win.y+L.win.h*.5),t:0,rt:0,life:rnd(22,35),scare:0,leave:false,reacted:false,
+      moth:night,col:night?'#d8cfb8':pick(['#ffb347','#7ec8ff','#ff8fc8','#fff07a'])}}
+    else if(k==='vacuum'){vac={x:W+40,y:floorY(.35,1),r:clamp(W*.028,20,34),a:Math.PI,life:rnd(35,50),leave:false,rider:null,bumpT:0};vacWay();
+      pets.forEach(p=>{if(!isFree(p))return;if(p.sp==='dog'&&Math.random()<.75){p.state='bark';p.tm=rnd(2.5,4);emote(p,'❗',1)}
+        else if(p.sp==='cat'){if(!pets.some(q=>q.state==='goride')&&Math.random()<.45)setTimeout(()=>{if(isFree(p)&&vac&&!vac.rider)goRide(p)},rnd(2000,5000));else if(Math.random()<.3){emote(p,'🙀',1.2);goTo(p,clamp(p.x+(p.x>W/2?1:-1)*W*.25,W*.05,W*.95),floorY(.2,1),'zoom',true)}}})}
+    emit('env',k)}
+  // a small bird visits the window ledge outside
+  function stepBird(dt){const b=env.bird;if(!b)return;b.t+=dt;
+    if(b.ph==='in'){b.x+=(b.lx-b.x)*Math.min(1,dt*1.4)+b.d*dt*.02;b.hy=Math.max(0,(Math.abs(b.lx-b.x))*1.2);if(Math.abs(b.lx-b.x)<.01){b.ph='sit';b.t=0;birdReact()}}
+    else if(b.ph==='sit'){if(Math.random()<dt*.8)b.peck=.35;if(b.peck>0)b.peck-=dt;if(Math.random()<dt*.25){b.d*=-1}
+      const s=L.spots[0];if(s.by&&s.by.perch===s){if((b.chat=(b.chat||0)+dt)>2.5){b.chat=-rnd(2,4);sfx('chirp');emote(s.by,pick(['😺','👀','😻']),1.2)}if(b.t>6)b.stay=Math.min(b.stay,b.t+1)}
+      if(b.t>b.stay){b.ph='out';b.t=0;b.d=Math.random()<.5?1:-1}}
+    else{b.x+=b.d*dt*.5;b.hy+=dt*.9;if(b.t>3)env.bird=null}}
+  function birdReact(){pets.filter(p=>p.sp==='cat'&&(isFree(p)||(p.state==='sleep'&&!p.perch&&Math.random()<.3))).forEach(p=>{if(Math.random()>.7)return;const s=L.spots[0];
+    if(spotFree(s))goPerch(p,s,'👀',rnd(10,16));else{goTo(p,L.win.x+rnd(-L.win.w*.35,L.win.w*.35),FT+(H-FT)*.13,'walk');p.then={st:'idle',tm:rnd(5,8),e:'👀'}}})}
+  function drawBird(x,y,w,h){const b=env.bird;if(!b)return;const u=Math.max(2,Math.round(h/50)),bx=Math.round(x+b.x*w),by=Math.round(y+h-2-b.hy*h*.5-(b.ph==='out'?b.t*h*.25:0)),d=b.d;
+    const R=(dx,dy,ww,hh,col)=>{c.fillStyle=col;c.fillRect(bx+(d>0?dx:-dx-ww)*u,by+dy*u,ww*u,hh*u)};const fly=b.ph!=='sit',fl=Math.sin(b.t*22)>0,pk=b.peck>0?1:0;
+    if(!fly){R(-1,-1,1,1,'#5a3a2a');R(1,-1,1,1,'#5a3a2a')}
+    R(-3,-4,2,1,b.col[0]);R(-2,-5+(fly?0:0),5,3,b.col[0]);R(-1,-3,3,1,b.col[1]);R(2,-6+pk,2,2,b.col[0]);R(4,-5+pk,1,1,'#f0b030');R(3,-6+pk,1,1,'#1a1010');
+    if(fly)R(-1,fl?-7:-3,3,fl?2:1,b.col[0])}
+  // a butterfly (day) or a moth (night, drawn to the lamp) flutters around the room
+  function stepBug(dt){const b=env.bf;if(!b)return;b.t+=dt;b.life-=dt;if(b.life<=0)b.leave=true;if(b.scare>0)b.scare-=dt;
+    if((b.rt-=dt)<=0){b.rt=rnd(1.5,3.5);
+      if(b.leave){b.tx=L.win.x;b.tfy=FT+(H-FT)*.15;b.th=b.tfy-(L.win.y+L.win.h*.4)}
+      else if(b.moth&&lampOn()&&Math.random()<.6){b.tx=L.lamp.x+rnd(-12,26);b.tfy=FT+(H-FT)*.1;b.th=b.tfy-(L.lamp.y-FT*.55+8)+rnd(-8,8)}
+      else{b.tx=rnd(W*.1,W*.9);b.tfy=floorY(.15,1);b.th=rnd(30,Math.max(40,b.tfy-H*.22))}}
+    if(b.scare>0)b.th=Math.max(b.th,b.h+50);
+    b.x+=(b.tx-b.x)*Math.min(1,dt*.6)+Math.sin(b.t*3.1)*dt*22;b.fy+=(b.tfy-b.fy)*Math.min(1,dt*.5);b.h+=(b.th-b.h)*Math.min(1,dt*(b.scare>0?2.2:.6))+Math.sin(b.t*5.3)*dt*16;
+    if(!b.reacted&&b.t>2){b.reacted=true;pets.filter(p=>p.sp==='cat'&&isFree(p)&&p.energy>25&&Math.random()<.55).slice(0,2).forEach(startHunt)}
+    if(b.leave&&(Math.hypot(b.x-b.tx,b.fy-b.tfy)<25||b.life<-14))env.bf=null}
+  function drawBug(){const b=env.bf;if(!b)return;const u=clamp(W*.005,3,6),y=b.fy-b.h,f=Math.abs(Math.sin(b.t*(b.moth?26:16)));
+    c.fillStyle='rgba(40,30,20,.12)';c.beginPath();c.ellipse(b.x,b.fy,u*1.6,u*.4,0,0,TAU);c.fill();
+    c.fillStyle=b.col;[-1,1].forEach(s=>{c.beginPath();c.ellipse(b.x+s*u*f*.9,y-u*.3,u*f+.6,u*1.1,s*.4,0,TAU);c.fill();c.beginPath();c.ellipse(b.x+s*u*f*.6,y+u*.6,u*f*.7+.5,u*.7,s*.3,0,TAU);c.fill()});
+    c.fillStyle='#3e2731';c.fillRect(b.x-.8,y-u,1.6,u*2.2)}
+  // a robot vacuum wanders the floor: dogs bark at it, a cat may hitch a ride
+  function vacWay(){vac.tx=rnd(W*.08,W*.92);vac.ty=floorY(.25,1)}
+  function stepVac(dt){if(!vac)return;const v=vac;v.life-=dt;if(v.bumpT>0)v.bumpT-=dt;
+    if(v.life<=0&&!v.leave){v.leave=true;v.tx=W+90;v.ty=v.y;if(v.rider)unride(v.rider)}
+    const ta=Math.atan2((v.ty-v.y)*1.6,v.tx-v.x);let da=ta-v.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;v.a+=da*Math.min(1,dt*2.5);
+    const sp=clamp(W*.06,40,90);v.x+=Math.cos(v.a)*sp*dt;v.y=clamp(v.y+Math.sin(v.a)*sp*dt*.6,FT+(H-FT)*.15,YMAX());
+    if(!v.leave&&Math.hypot(v.tx-v.x,v.ty-v.y)<v.r)vacWay();
+    if(!v.leave&&v.bumpT<=0)for(const p of pets){if(p===v.rider)continue;const dx=p.x-v.x,dy=(p.y-v.y)*1.6;if(Math.hypot(dx,dy)<v.r+sc(p)*.3&&Math.cos(v.a)*dx+Math.sin(v.a)*dy>0){
+      v.bumpT=1.5;v.a+=Math.PI*.8;vacWay();emote(p,p.state==='sleep'?'😴':pick(['😳','😾','🙄']),1.3);if(p.sp==='cat'&&p.state!=='sleep'&&!p.perch&&Math.random()<.5)p.jz=sc(p)*1.2;break}}
+    if(v.leave&&v.x>W+70)vac=null}
+  function drawVac(){const v=vac,r=v.r,ry=r*.45,hh=r*.3,x=v.x,y=v.y;const E=(cx,cy,a,b,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(cx,cy,a,b,0,0,TAU);c.fill()};
+    E(x,y+2,r*1.1,ry*1.1,'rgba(40,30,20,.22)');E(x,y,r,ry,'#24262f');c.fillRect(x-r,y-hh,r*2,hh);E(x,y-hh,r,ry,'#4b5163');E(x,y-hh,r*.74,ry*.74,'#5d6579');
+    const ca=Math.cos(v.a),sa=Math.sin(v.a);E(x-ca*r*.1,y-hh-sa*ry*.1,r*.2,ry*.2,'#9aa3b5');E(x+ca*r*.55,y-hh+sa*ry*.55,2.6,2,(t*2|0)%2?'#63c74d':'#2f6b2a');
+    const bx=x+Math.cos(v.a+.7)*r*.92,by=y+Math.sin(v.a+.7)*ry*.92;c.strokeStyle='#c9ccd6';c.lineWidth=1.2;c.beginPath();for(let i=0;i<3;i++){const q=t*18+i*2.09;c.moveTo(bx,by);c.lineTo(bx+Math.cos(q)*r*.28,by+Math.sin(q)*r*.12)}c.stroke()}
+  // warm sun patch on the floor that moves with the time of day
+  function sunPatch(){const Wn=L.win,u=clamp((hourNow()-7)/10,0,1);return{x:Wn.x+(.5-u)*W*.36,y:FT+(H-FT)*.34,w:Wn.w*.7,h:(H-FT)*.22,sk:(.5-u)*W*.12}}
+  function drawSun(){const k=daylight()*(1-env.rain)*(1-env.snow*.6);if(k<.08||G.light==='night'){L.sunP=null;return}
+    const S=sunPatch(),Wn=L.win;L.sunP=S;const x0=S.x-S.w/2,y0=S.y-S.h/2;
+    c.save();c.globalAlpha=.06*k;c.fillStyle='#fff3c4';c.beginPath();c.moveTo(Wn.x-Wn.w/2,Wn.y+Wn.h);c.lineTo(Wn.x+Wn.w/2,Wn.y+Wn.h);c.lineTo(x0+S.w+S.sk,y0+S.h);c.lineTo(x0+S.sk,y0+S.h);c.closePath();c.fill();
+    c.globalAlpha=.22*k;c.fillStyle='#ffe9a6';c.beginPath();c.moveTo(x0+S.sk*.3,y0);c.lineTo(x0+S.w+S.sk*.3,y0);c.lineTo(x0+S.w+S.sk,y0+S.h);c.lineTo(x0+S.sk,y0+S.h);c.closePath();c.fill();
+    c.globalAlpha=.1*k;c.fillStyle='#b98a4a';c.fillRect(x0+S.w*.48+S.sk*.65,y0,S.w*.04,S.h);c.fillRect(x0+S.sk*.65,y0+S.h*.48,S.w,S.h*.05);
+    c.globalAlpha=.7*k;c.fillStyle='#fff8dc';for(const m of env.motes){const mx=lerp(Wn.x-Wn.w/2,x0+S.sk,m[1])+m[0]*S.w+Math.sin(t*.3+m[2])*10,my=lerp(Wn.y+Wn.h,y0+S.h,m[1]);m[1]=(m[1]+fdt*.012)%1;c.fillRect(mx,my-Math.sin(t*.5+m[2])*8,2,2)}
+    c.restore()}
+  // fairy lights in December
+  function drawLights(){if(!env.xmas)return;const n=36,sw=3,night=1-daylight();c.strokeStyle='#3e5a3a';c.lineWidth=1.5;c.beginPath();
+    const P=i=>{const u=i/n,x=u*W,f=(u*sw)%1;return[x,H*.025+Math.sin(f*Math.PI)*H*.035]};for(let i=0;i<=n;i++){const[x,y]=P(i);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+    const C=['#ff4d5e','#ffd84d','#4dd2ff','#7dff6a','#ff8fe0'];for(let i=1;i<n;i++){const[x,y]=P(i),on=.55+.45*Math.sin(t*1.6+i*1.7);
+      if(night>.2){c.globalAlpha=.25*on*night;c.fillStyle=C[i%5];c.beginPath();c.arc(x,y+4,9,0,TAU);c.fill()}
+      c.globalAlpha=.5+.5*on;c.fillStyle=C[i%5];c.beginPath();c.ellipse(x,y+4,2.6,3.6,0,0,TAU);c.fill()}c.globalAlpha=1}
+  // weather on the window glass
+  function drawWeather(x,y,w,h){if(env.winter){c.fillStyle='rgba(245,248,255,.9)';for(let i=0;i<7;i++){const bw=w/7,bh=h*(.18+((i*37)%5)*.04);c.fillRect(x+i*bw,y+h-bh-2,bw-3,3)}}
+    drawBird(x,y,w,h);const m=Math.max(env.rain,env.snow*.6);if(m>.02){c.fillStyle=`rgba(70,80,100,${.38*m})`;c.fillRect(x,y,w,h)}
+    if(env.rain>.02){c.strokeStyle=`rgba(215,228,255,${.75*env.rain})`;c.lineWidth=1.6;c.beginPath();const N=(46*env.rain)|0;
+      for(let i=0;i<N;i++){const fx=(i*.618)%1,sp=.8+((i*.37)%1)*.7,py=y+((t*sp*1.3+i*.137)%1)*h;c.moveTo(x+fx*w,py);c.lineTo(x+fx*w-3,py+10)}c.stroke()}
+    if(env.snow>.02){c.fillStyle=`rgba(255,255,255,${.9*env.snow})`;const N=(50*env.snow)|0;for(let i=0;i<N;i++){const fx=(i*.618)%1,sp=.6+((i*.41)%1)*.8,py=y+((t*.1*sp+i*.173)%1)*h;c.fillRect(x+fx*w+Math.sin(t+i)*6,py,2+(i%3===0),2+(i%3===0))}}
+    if(env.flash>0){c.fillStyle=`rgba(235,240,255,${.7*env.flash})`;c.fillRect(x,y,w,h)}}
+
+  /* ---------------- performance / quality ---------------- */
+  const QP={high:{fps:60,ss:2,bias:0},eco:{fps:20,ss:1.25,bias:1},auto:[{fps:30,ss:2,bias:0},{fps:30,ss:1.5,bias:0},{fps:20,ss:1.25,bias:1}]};
+  const Q={mode:localStorage.getItem('pawhouse_q')||'auto',lvl:0,fps:30,ss:2,ms:0,real:0};
+  function qp(){return Q.mode==='auto'?QP.auto[Q.lvl]:QP[Q.mode]||QP.auto[0]}
+  function applyQ(re){const q=qp();Q.fps=q.fps;Q.ss=q.ss;PawPixel.bias=q.bias;if(re)resize();emit('quality',Q)}
+  let ema=8,tuneT=0,fc=0,fcT=0,slow=0;
+  function tune(cost,dt){ema=ema*.9+cost*.1;Q.ms=ema;fc++;fcT+=dt;if(fcT>=1){Q.real=Math.round(fc/fcT);fc=0;fcT=0}
+    if(Q.mode!=='auto'||(tuneT+=dt)<3)return;tuneT=0;const budget=1000/Q.fps;
+    if(ema>budget*.55||(Q.real&&Q.real<Q.fps*.7&&!document.hidden)){if(++slow>=2&&Q.lvl<2){Q.lvl++;slow=0;applyQ(true)}}else slow=0}
 
   /* ---------------- toys & particles ---------------- */
   function throwBall(x,y){ball={x:W/2,y:H,z:H*.5,sx:W/2,sy:H,tx:x,ty:clamp(y,FT+(H-FT)*.12,YMAX()),f:0,vx:0,vy:0,vz:0,held:null};
@@ -435,37 +646,42 @@
 
   /* ---------------- interaction ---------------- */
   function hit(x,y){let best=null,bd=1e9;for(const p of pets){const s=sc(p),d=Math.hypot(x-p.x,(y-(p.y-s*.45-p.z))*1.3);if(d<s*.7&&d<bd){bd=d;best=p}}return best}
-  function petIt(p){const cat=p.sp==='cat';const was=p.state;p.fun=Math.min(100,p.fun+18);p.state='petted';p.tm=2.2;p.vx=p.vy=0;hearts(p.x,p.y-sc(p)*.8,7);
+  function petIt(p){const cat=p.sp==='cat';const was=p.state;if(p.pair)endPair(p.pair,false);p.fun=Math.min(100,p.fun+18);p.state='petted';p.tm=2.2;p.vx=p.vy=0;hearts(p.x,p.y-sc(p)*.8,7);
     sfx(cat?(was==='sleep'||Math.random()<.5?'purr':'meow'):'bark');emote(p,was==='sleep'?'😪':(cat?'😽':'🥰'),1.6);emit('pet',p)}
   view.addEventListener('pointerdown',e=>{if(G.scene!=='room')return;const x=e.clientX,y=e.clientY;if(G.tool==='hand'){const p=hit(x,y);if(p)petIt(p);else if(y>FT){parts.push({k:'t',ch:'✨',x,y,vx:0,vy:-30,l:.7,L:.7,s:16})}}
     else if(G.tool==='ball'){if(y>FT*.8)throwBall(x,Math.max(y,FT+10))}
     else if(G.tool==='yarn'){if(y>FT*.8)dropYarn(x,Math.max(y,FT+10))}});
-  view.addEventListener('pointermove',e=>{if(G.scene!=='room'){view.style.cursor='default';return}pointer={x:e.clientX,y:e.clientY,in:true};if(G.tool==='laser'&&e.clientY>FT-20)laser={x:e.clientX,y:Math.max(e.clientY,FT)};else laser=null;
+  view.addEventListener('pointermove',e=>{if(G.scene!=='room'){view.style.cursor='default';return}pointer={x:e.clientX,y:e.clientY,in:true,mv:t};if(G.tool==='laser'&&e.clientY>FT-20)laser={x:e.clientX,y:Math.max(e.clientY,FT)};else laser=null;
     view.style.cursor=G.tool==='hand'?(hit(e.clientX,e.clientY)?'grab':'default'):G.tool==='laser'?'none':'crosshair'});
   view.addEventListener('pointerleave',()=>{pointer.in=false;laser=null});
 
   /* ---------------- main loop ---------------- */
-  let last=performance.now(),acc=0,saveT=0;
-  function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
-    pets.forEach(p=>step(p,dt));stepBall(dt);stepYarn(dt);
-    if(G.scene!=='room'){PawScenes.draw(PawPixel.lc,t,dt,G.focus);PawPixel.present(view,vc,null,W,H,'rich');
-      if((saveT+=dt)>5){saveT=0;persist()}acc+=dt;if(acc>.5){acc=0;emit('tick')}requestAnimationFrame(frame);return}
-    c=rc;c.drawImage(bg,0,0,W,H);drawWindow();drawClock();drawBowls();
-    const objs=pets.map(p=>({y:p.y,d:()=>drawPet(p)}));if(ball&&!ball.held)objs.push({y:ball.y,d:drawBall});if(yarn)objs.push({y:yarn.y,d:drawYarn});
-    objs.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
-    // night lighting
-    const dl=daylight();if(dl<1){c.fillStyle=`rgba(20,24,60,${(1-dl)*(lampOn()?.32:.5)})`;c.fillRect(0,0,W,H)}
-    if(G.focus){c.fillStyle='rgba(30,25,45,.18)';c.fillRect(0,0,W,H)}
-    drawLampHead();drawLaser();
-    PawPixel.present(view,vc,cv,W,H);
-    // crisp overlay (emotes, names, particles) drawn on the real screen
-    c=vc;vc.imageSmoothingEnabled=false;pets.forEach(drawEmote);drawParts(dt);drawHover();c=rc;
+  let last=performance.now(),acc=0,saveT=0,lastDraw=0,fdt=0;
+  function frame(now){requestAnimationFrame(frame);
+    const fps=G.focus?Math.min(Q.fps,24):Q.fps;if(now-lastDraw<1000/fps-2)return;lastDraw=now;   // perf: frame cap
+    const t0=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;fdt=dt;
+    pets.forEach(p=>step(p,dt));stepBall(dt);stepYarn(dt);stepEnv(dt);
+    if(G.scene!=='room'){PawScenes.draw(PawPixel.lc,t,dt,G.focus);PawPixel.present(view,vc,null,W,H,'rich')}
+    else{
+      c=rc;c.drawImage(bg,0,0,W,H);drawWindow();drawClock();drawBowls();drawSun();
+      const objs=pets.map(p=>({y:p.y,d:()=>drawPet(p)}));if(ball&&!ball.held)objs.push({y:ball.y,d:drawBall});if(yarn)objs.push({y:yarn.y,d:drawYarn});if(vac)objs.push({y:vac.y,d:drawVac});
+      objs.sort((a,b)=>a.y-b.y).forEach(o=>o.d());drawBug();
+      // night lighting
+      const dl=daylight();if(dl<1){c.fillStyle=`rgba(20,24,60,${(1-dl)*(lampOn()?.32:.5)})`;c.fillRect(0,0,W,H)}
+      if(env.rain>.05||env.snow>.05){c.fillStyle=`rgba(40,50,80,${.12*Math.max(env.rain,env.snow*.6)})`;c.fillRect(0,0,W,H)}
+      if(env.flash>0){c.fillStyle=`rgba(225,232,255,${.16*env.flash})`;c.fillRect(0,0,W,H)}
+      if(G.focus){c.fillStyle='rgba(30,25,45,.18)';c.fillRect(0,0,W,H)}
+      drawLampHead();drawLights();drawLaser();
+      PawPixel.present(view,vc,cv,W,H);
+      // crisp overlay (emotes, names, particles) drawn on the real screen
+      c=vc;vc.imageSmoothingEnabled=false;pets.forEach(drawEmote);drawParts(dt);drawHover();c=rc}
     if((saveT+=dt)>5){saveT=0;persist()}
     acc+=dt;if(acc>.5){acc=0;emit('tick')}
-    requestAnimationFrame(frame)}
-  function persist(){const o={scene:G.scene,light:G.light,lamp:G.lamp,sfx:G.sfx,bowlCat:G.bowl.cat,bowlDog:G.bowl.dog};pets.forEach(p=>{o[p.id+'_h']=p.hunger;o[p.id+'_f']=p.fun;o[p.id+'_e']=p.energy});localStorage.setItem(KEY,JSON.stringify(o))}
+    tune(performance.now()-t0,dt)}
+  function persist(){const o={scene:G.scene,light:G.light,lamp:G.lamp,sfx:G.sfx,bowlCat:G.bowl.cat,bowlDog:G.bowl.dog};pets.forEach(p=>{o[p.id+'_h']=p.hunger;o[p.id+'_f']=p.fun;o[p.id+'_e']=p.energy});try{localStorage.setItem(KEY,JSON.stringify(o));localStorage.setItem(BK,JSON.stringify(bond))}catch(e){}}
   addEventListener('resize',resize);addEventListener('beforeunload',persist);
-  resize();requestAnimationFrame(frame);
+  applyQ(false);resize();requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();last=performance.now()});
 
   /* ---------------- UI API ---------------- */
   window.PawRoom={pets,G,
@@ -478,8 +694,20 @@
     chime:()=>sfx('chime'),
     scene(id){G.scene=id;laser=null;persist();emit('scene')},
     clearToys(){ball=null;yarn=null},
-    mood(p){if(p.state==='sleep')return'💤 Sleeping';if(p.state==='gosleep')return'🥱 Heading to bed';if(p.state==='eat'||p.state==='goeat')return'🍖 Eating';if(p.state==='laser')return'🔴 Chasing the laser';
+    mood(p){const MM={play:'🏃 Playing tag',flee:'🏃 Running away!',tussle:'🤼 Play-fighting',sniff:'👃 Sniffing',stalk:'🐾 Stalking…',groove:'🎵 Vibing to the music',
+        ride:'🤖 Riding the vacuum',bark:'🐕 Barking at the vacuum',goride:'🤖 Chasing the vacuum',scratch:'🐾 Scratching the post',stretch:'🥱 Stretching',hunt:p.prey==='vac'?'🤖 Following the vacuum':'🦋 Hunting a bug'};
+      if(p.state==='sleep'&&p.sunny)return'☀️ Sunbathing';if(p.state==='sleep'&&p.perch)return'💤 Napping '+p.perch.name;if(p.state==='sleep'&&p.cuddle)return'💞 Cuddling '+p.cuddle.name;
+      if(p.state==='perch')return(p.perch&&p.perch.id==='sill'&&env.bird?'👀 Watching a bird':'😌 Sitting '+(p.perch?p.perch.name:'up high'));if(MM[p.state])return MM[p.state];
+      if(p.state==='sleep')return'💤 Sleeping';if(p.state==='gosleep')return'🥱 Heading to bed';if(p.state==='eat'||p.state==='goeat')return'🍖 Eating';if(p.state==='laser')return'🔴 Chasing the laser';
       if(p.state==='chase'||p.state==='return')return p.sp==='cat'?'🧶 Playing with yarn':'🎾 Playing ball';if(p.state==='petted')return'🥰 Being petted';if(p.state==='zoom')return'⚡ Zoomies';
       if(p.hunger>70)return'🍽️ Hungry';if(p.energy<25)return'🥱 Sleepy';if(p.fun<30)return'😿 Bored';if(p.state==='groom')return'👅 Grooming';if(p.state==='walk')return'🐾 Strolling';return p.fun>70?'😊 Happy':'🙂 Relaxed'},
-    on(f){hooks.push(f)}};
+    on(f){hooks.push(f)},
+    // v6
+    Q,quality(m){Q.mode=m;Q.lvl=0;try{localStorage.setItem('pawhouse_q',m)}catch(e){}applyQ(true)},
+    env,weather(w){env.weather=w;env.wT=w==='clear'?rnd(180,420):rnd(120,280);emit('weather',w)},
+    event(k){if(k==='bird'&&!env.bird)spawn('bird');else if(k==='bug'&&!env.bf)spawn('bug');else if(k==='vacuum'&&!vac)spawn('vacuum')},
+    bond:(a,b)=>getB(pets.find(p=>p.id===a),pets.find(p=>p.id===b)),
+    bestFriend(p){let best=null,v=-1;pets.forEach(q=>{if(q!==p&&getB(p,q)>v){v=getB(p,q);best=q}});return best&&{pet:best,v:Math.round(v)}},
+    snapshot(){return view}};
 })();
+

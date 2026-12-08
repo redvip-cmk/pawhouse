@@ -7,18 +7,24 @@
 <title>PawHouse · Pixel 🐾</title>
 <meta name="description" content="A pixel-art room with cats and dogs plus calm nature scenes (beach, cliffs, forest, stars, aurora…) and piano, lofi, US/UK oldies and Russian music for studying.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3e2731">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <!-- ===== Version & cache control =====
      When you publish an update: bump BOTH this number and the one in version.txt (5 -> 6 -> 7 ...). -->
 <script>
 (function () {
-  var V = '5';
+  var V = '6';
   window.PAW_VER = V;
   // 1) New version on this device -> clear old saved data (pets, current track, scene...)
   try {
     if (localStorage.getItem('paw_ver') !== V) {
-      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('paw') === 0) localStorage.removeItem(k); });
+      // long-term data (journal, stats, to-dos, friendships, quality) survives updates
+      var KEEP = ['pawhouse_journal', 'pawhouse_stats', 'pawhouse_todo', 'pawhouse_bond', 'pawhouse_q', 'pawhouse_util'];
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('paw') === 0 && KEEP.indexOf(k) < 0) localStorage.removeItem(k); });
       localStorage.setItem('paw_ver', V);
     }
   } catch (e) {}
@@ -59,9 +65,11 @@
     <button id="sfx" class="room-only" title="Pet sounds"><span>🔈</span><em>Pet sounds</em></button>
     <button id="amb" class="scene-only" title="Nature sounds (random)"><span>🌿</span><em>Nature</em></button>
     <i class="sep"></i>
-    <button id="focus" title="Focus mode: music + 25-minute timer"><span>📖</span><em>Focus</em></button>
+    <button id="focus" title="Focus mode: music + timer (F)"><span>📖</span><em>Focus</em></button>
+    <button id="more" title="Utilities (U)"><span>🧰</span><em>More</em></button>
   </div>
   <div class="chip glass focusbar" id="fbar">⏳ <span id="ftime">25:00</span></div>
+  <div class="chip glass" id="bbar" hidden>☕ <span id="btime">5:00</span></div>
 </div>
 
 <aside class="pets glass room-only" id="pets" aria-label="Pets"><h3>Pets <button id="pmin" title="Collapse">➖</button></h3><div id="plist"></div></aside>
@@ -90,6 +98,24 @@
   <div class="vol"><button id="mute" style="all:unset;cursor:pointer" title="Mute">🔊</button><input type="range" id="vol" min="0" max="100" value="60" aria-label="Volume"></div>
 </div>
 
+<div class="util glass" id="util" role="dialog" aria-label="Utilities">
+  <div class="lib-top"><b class="ttl">🧰 Utilities</b><button id="utx" class="x" title="Close">✕</button></div>
+  <div class="ugrid">
+    <section class="usec"><h5>⚡ Performance</h5><div class="seg" id="qseg"><button data-q="auto">Auto</button><button data-q="high">High</button><button data-q="eco">Eco</button></div><small id="qinfo" class="mut"></small></section>
+    <section class="usec"><h5>🍅 Focus timer</h5><div class="seg" id="fseg"><button data-f="15">15 min</button><button data-f="25">25 min</button><button data-f="50">50 min</button></div>
+      <label class="chk"><input type="checkbox" id="fbreak"> Start a 5-min break afterwards</label></section>
+    <section class="usec"><h5>🌙 Music sleep timer</h5><div class="seg" id="sseg"><button data-s="0">Off</button><button data-s="15">15</button><button data-s="30">30</button><button data-s="60">60 min</button></div><small id="sinfo" class="mut"></small></section>
+    <section class="usec"><h5>🌦️ Room</h5><div class="seg" id="wseg"><button data-w="clear">☀️ Clear</button><button data-w="rain">🌧️ Rain</button><button data-w="snow">❄️ Snow</button></div>
+      <div class="seg" id="eseg"><button data-e="bird">🐦 Bird</button><button data-e="bug">🦋 Bug</button><button data-e="vacuum">🤖 Vacuum</button></div></section>
+    <section class="usec wide"><h5>📝 To-do <small class="mut" id="tdc"></small></h5><div class="sbox"><input id="tdin" placeholder="Add a task and press Enter…" maxlength="120" autocomplete="off"><button id="tdadd">Add</button></div><ul class="todo" id="tdl"></ul></section>
+    <section class="usec"><h5>📊 Today</h5><div id="stats" class="stats"></div></section>
+    <section class="usec"><h5>🐾 Best friends</h5><div id="bonds" class="stats"></div></section>
+    <section class="usec wide"><h5>📔 Wildlife journal <small class="mut" id="jtot"></small></h5><div id="journal" class="jgrid"></div></section>
+    <section class="usec wide"><div class="seg acts"><button id="shot">📸 Screenshot</button><button id="fs">⛶ Fullscreen</button><button id="inst" hidden>📲 Install app</button><button id="keys">⌨️ Shortcuts</button></div></section>
+  </div>
+</div>
+<div id="fade" aria-hidden="true"></div>
+
 <div class="toast glass" id="toast"></div>
 <div class="caption" id="cap"><b id="capt"></b><i id="capl"></i></div>
 
@@ -113,7 +139,8 @@
     $('sub').textContent=id==='room'?'Cats & dogs · pixel':s.emoji+' '+s.name;AMB.scene(id);
     $('sgrid').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===id));if(!quiet)caption(s)}
   $('sgrid').innerHTML=SCN.map(s=>`<button data-s="${s.id}"><span>${s.emoji}</span><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`).join('');
-  $('sgrid').onclick=e=>{const b=e.target.closest('[data-s]');if(b){try{const c=M.ctx();c.state==='suspended'&&c.resume()}catch(_){}setScene(b.dataset.s)}};
+  let fading=false;function goScene(id){if(fading||id===R.G.scene)return;fading=true;const f=$('fade');f.classList.add('on');setTimeout(()=>{setScene(id);requestAnimationFrame(()=>{f.classList.remove('on');setTimeout(()=>fading=false,320)})},300)}
+  $('sgrid').onclick=e=>{const b=e.target.closest('[data-s]');if(b){try{const c=M.ctx();c.state==='suspended'&&c.resume()}catch(_){}goScene(b.dataset.s)}};
   const openScn=v=>{$('scenes').classList.toggle('open',v);$('scn').classList.toggle('on',v)};
   $('scn').onclick=e=>{e.stopPropagation();openScn(!$('scenes').classList.contains('open'))};$('scx').onclick=()=>openScn(false);
   $('ambvol').value=AMB.vol*100;$('ambvol').oninput=e=>AMB.vol=e.target.value/100;
@@ -132,13 +159,27 @@
   const setLamp=v=>{R.lamp(v);$('lamp').classList.toggle('on',v)};setLamp(R.G.lamp);$('lamp').onclick=()=>{setLamp(!R.G.lamp);toast(R.G.lamp?'💡 Lamp on (glows when it is dark)':'Lamp off')};
   const setSfx=v=>{R.sfx(v);$('sfx').innerHTML=`<span>${v?'🔈':'🔇'}</span><em>Pet sounds</em>`};setSfx(R.G.sfx);$('sfx').onclick=()=>setSfx(!R.G.sfx);
 
-  /* ---- focus mode + timer ---- */
-  let fEnd=0,fT=null;
-  function setFocus(v){document.body.classList.toggle('focus',v);$('focus').classList.toggle('on',v);R.focus(v);clearInterval(fT);
-    if(v){fEnd=Date.now()+25*60e3;if(!M.state().playing)M.play();toast(R.G.scene==='room'?'📖 25-minute focus — the pets are napping, time to concentrate':'📖 25-minute focus — breathe slowly and settle in');
-      fT=setInterval(()=>{const left=(fEnd-Date.now())/1000;$('ftime').textContent=fmt(left);if(left<=0){R.chime();setFocus(false);toast('🎉 25 minutes done! Take a 5-minute break')}},500)}
-    else $('ftime').textContent='25:00'}
+  /* ---- utilities state (saved) ---- */
+  const U=Object.assign({flen:25,fbreak:true},JSON.parse(localStorage.getItem('pawhouse_util')||'{}'));const saveU=()=>localStorage.setItem('pawhouse_util',JSON.stringify(U));
+  const today=()=>new Date().toISOString().slice(0,10);
+  let ST=JSON.parse(localStorage.getItem('pawhouse_stats')||'{}');if(ST.d!==today())ST={d:today(),focus:0,mins:0,pets:0,visits:0};
+  const saveST=()=>localStorage.setItem('pawhouse_stats',JSON.stringify(ST));
+
+  /* ---- focus mode + timer (+ break, wake lock) ---- */
+  let fEnd=0,fT=null,fStart=0,bT=null,wake=null;
+  const lockScreen=async v=>{try{if(v&&'wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}else if(!v&&wake){wake.release();wake=null}}catch(e){}};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.classList.contains('focus'))lockScreen(true)});
+  function setFocus(v,done){document.body.classList.toggle('focus',v);$('focus').classList.toggle('on',v);R.focus(v);clearInterval(fT);lockScreen(v);
+    if(v){stopBreak();fStart=Date.now();fEnd=fStart+U.flen*60e3;if(!M.state().playing)M.play();toast(R.G.scene==='room'?`📖 ${U.flen}-minute focus — the pets are napping, time to concentrate`:`📖 ${U.flen}-minute focus — breathe slowly and settle in`);
+      fT=setInterval(()=>{const left=(fEnd-Date.now())/1000;$('ftime').textContent=fmt(left);document.title=`⏳ ${fmt(left)} · PawHouse`;if(left<=0){R.chime();setFocus(false,true)}},500)}
+    else{$('ftime').textContent=fmt(U.flen*60);document.title='PawHouse · Pixel 🐾';const m=Math.round((Date.now()-fStart)/60e3);
+      if(done){ST.focus++;ST.mins+=U.flen;saveST();if(U.fbreak)startBreak();else toast(`🎉 ${U.flen} minutes done! Take a short break`)}else if(fStart&&m>0){ST.mins+=m;saveST()}fStart=0;renderUtil()}}
+  function startBreak(){let end=Date.now()+5*60e3;$('bbar').hidden=false;toast('🎉 Focus done! ☕ 5-minute break — stretch with the pets');R.G.focus=false;
+    bT=setInterval(()=>{const left=(end-Date.now())/1000;$('btime').textContent=fmt(left);if(left<=0){stopBreak();R.chime();toast('⏰ Break over — press 📖 when you are ready')}},500)}
+  function stopBreak(){clearInterval(bT);$('bbar').hidden=true}
+  $('bbar').onclick=stopBreak;$('bbar').title='Click to end the break';
   $('focus').onclick=()=>setFocus(!document.body.classList.contains('focus'));
+  $('ftime').textContent=fmt(U.flen*60);
 
   /* ---- pet cards ---- */
   const AV={muop:['🐱','#f6c79b'],mun:['🐈‍⬛','#c9c7d6'],bo:['🐕','#f0c08e'],lac:['🐶','#f3d1a8'],xam:['🐱','#cfd5e2']};
@@ -151,7 +192,11 @@
   function refreshPets(){R.pets.forEach(p=>{const el=document.querySelector(`.pet[data-id="${p.id}"]`);el.querySelector('.md').textContent=R.mood(p);
     const fill=(cls,v,good)=>{const b=el.querySelector('.'+cls);b.style.width=(Math.round((good?v:100-v)/10)*10)+'%';b.style.background=col(v,good)};
     fill('h',p.hunger,false);fill('f',p.fun,true);fill('e',p.energy,true)})}
-  R.on(ev=>{if(ev==='tick')refreshPets()});refreshPets();
+  const ENV_MSG={bird:'🐦 A little bird landed on the windowsill',bug:()=>R.env.bf&&R.env.bf.moth?'🦋 A moth flew in, drawn to the lamp':'🦋 A butterfly fluttered in through the window',vacuum:'🤖 The robot vacuum is out — chaos incoming'};
+  const W_MSG={rain:'🌧️ It started to rain outside',snow:'❄️ Snow is falling outside',clear:'☀️ The sky is clearing up'};
+  R.on((ev,p)=>{if(ev==='tick')refreshPets();else if(ev==='pet'){ST.pets++;saveST()}
+    else if(ev==='env'&&R.G.scene==='room'){ST.visits++;saveST();const m=ENV_MSG[p];toast(typeof m==='function'?m():m)}
+    else if(ev==='weather'&&R.G.scene==='room')toast(W_MSG[p]||'');else if(ev==='quality')renderQ()});refreshPets();
   $('pmin').onclick=()=>{const m=$('pets').classList.toggle('min');$('pmin').textContent=m?'➕':'➖'};
   if(innerWidth<620){$('pets').classList.add('min');$('pmin').textContent='➕'}
 
@@ -212,9 +257,68 @@
     if($('list').classList.contains('open'))document.querySelectorAll('.tr').forEach(b=>{const l=lists[b.dataset.k];if(!l)return;b.classList.toggle('cur',l[+b.dataset.i]===t)})}
   M.on(ui);ui(M.state());render();
   setInterval(()=>{const s=M.state();$('cur').textContent=fmt(s.pos);if(!seeking)$('seek').value=s.track&&s.track.sec&&!s.track.live?s.pos/s.track.sec*1000:0},250);
-  document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();M.toggle()}else if(e.key==='Escape'){openLib(false);openScn(false)}});
+  const KEYS='Space play/pause · ←/→ previous/next · F focus · S scenes · M music · U utilities · P screenshot · H hide UI · Esc close';
+  document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+    if(e.code==='Space'){e.preventDefault();M.toggle()}else if(e.key==='Escape'){openLib(false);openScn(false);openUtil(false);document.body.classList.remove('bare')}
+    else if(e.key==='ArrowRight')M.next();else if(e.key==='ArrowLeft')M.prev();else if(k==='f')$('focus').click();else if(k==='s')openScn(!$('scenes').classList.contains('open'));
+    else if(k==='m')openLib(!$('list').classList.contains('open'));else if(k==='u')openUtil(!$('util').classList.contains('open'));else if(k==='p')shot();
+    else if(k==='h'){document.body.classList.toggle('bare');toast(document.body.classList.contains('bare')?'🙈 UI hidden — press H to show':'🙉 UI back')}else if(e.key==='?')toast('⌨️ '+KEYS)});
+  $('room').addEventListener('pointerdown',()=>{if(R.G.scene!=='room'&&window.PawWild&&PawWild.nudge())toast('🌿 Something stirs nearby…')});
+
+  /* ---- media session (lock screen / media keys) ---- */
+  if('mediaSession' in navigator){const ms=navigator.mediaSession;let lastT=null;
+    [['play',()=>M.play()],['pause',()=>M.pause()],['nexttrack',()=>M.next()],['previoustrack',()=>M.prev()],['stop',()=>M.stop()]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}});
+    M.on(s=>{const t=s.track;if(!t)return;ms.playbackState=s.playing?'playing':'paused';if(t!==lastT){lastT=t;try{ms.metadata=new MediaMetadata({title:t.title,artist:t.artist||'PawHouse',album:'PawHouse · '+(t.cat||'music'),
+      artwork:t.art?[{src:t.art,sizes:'150x150'}]:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'}]})}catch(e){}}})}
+
+  /* ---- utilities panel ---- */
+  const openUtil=v=>{$('util').classList.toggle('open',v);$('more').classList.toggle('on',v);if(v)renderUtil()};
+  $('more').onclick=e=>{e.stopPropagation();openUtil(!$('util').classList.contains('open'))};$('utx').onclick=()=>openUtil(false);
+  document.addEventListener('pointerdown',e=>{if(!$('util').contains(e.target)&&!$('more').contains(e.target))openUtil(false)});
+  const segOn=(id,attr,val)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===String(val)));
+  function renderQ(){const Q=R.Q;segOn('qseg','q',Q.mode);$('qinfo').textContent=`${Q.real||'–'} fps · ${Q.ms?Q.ms.toFixed(1):'–'} ms/frame · pixel ${PawPixel.PX}px`+(Q.mode==='auto'&&Q.lvl?` · auto-lowered (step ${Q.lvl})`:'')}
+  $('qseg').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;R.quality(b.dataset.q);renderQ();toast({auto:'⚡ Auto: 30 fps, lowers itself on slow devices',high:'✨ High: 60 fps, finest detail',eco:'🔋 Eco: 20 fps, bigger pixels — easy on battery'}[b.dataset.q])};
+  setInterval(()=>{if($('util').classList.contains('open'))renderQ()},1000);
+  $('fseg').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;U.flen=+b.dataset.f;saveU();segOn('fseg','f',U.flen);if(!document.body.classList.contains('focus'))$('ftime').textContent=fmt(U.flen*60)};
+  $('fbreak').checked=U.fbreak;$('fbreak').onchange=e=>{U.fbreak=e.target.checked;saveU()};
+  let sleepEnd=0,sleepT=null;
+  function setSleep(min){clearInterval(sleepT);sleepEnd=min?Date.now()+min*60e3:0;segOn('sseg','s',min);
+    if(min){toast(`🌙 Music will fade out in ${min} minutes`);sleepT=setInterval(()=>{const left=(sleepEnd-Date.now())/1000;$('sinfo').textContent='Stops in '+fmt(left);
+      if(left<=0){clearInterval(sleepT);const v0=M.state().vol;let i=0;const f=setInterval(()=>{i++;M.vol(v0*(1-i/20));if(i>=20){clearInterval(f);M.pause();M.vol(v0);$('vol').value=v0*100;segOn('sseg','s',0);$('sinfo').textContent='';toast('🌙 Good night — music stopped')}},400)}},1000)}else $('sinfo').textContent=''}
+  $('sseg').onclick=e=>{const b=e.target.closest('[data-s]');if(b)setSleep(+b.dataset.s)};
+  $('wseg').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;R.weather(b.dataset.w);segOn('wseg','w',b.dataset.w);if(R.G.scene!=='room')toast('🏠 Weather shows on the Pet House window')};
+  $('eseg').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;if(R.G.scene!=='room'){setScene('room');openUtil(false)}R.event(b.dataset.e)};
+  // to-do
+  let TD=JSON.parse(localStorage.getItem('pawhouse_todo')||'[]');const saveTD=()=>localStorage.setItem('pawhouse_todo',JSON.stringify(TD));
+  function renderTD(){$('tdl').innerHTML=TD.map((x,i)=>`<li class="${x.d?'done':''}"><label><input type="checkbox" data-i="${i}" ${x.d?'checked':''}> <span>${esc(x.t)}</span></label><button data-del="${i}" title="Delete">✕</button></li>`).join('')||'<li class="mut">Nothing yet — add what you want to finish today.</li>';
+    $('tdc').textContent=TD.length?`${TD.filter(x=>x.d).length}/${TD.length}`:''}
+  const addTD=()=>{const v=$('tdin').value.trim();if(!v)return;TD.push({t:v,d:false});$('tdin').value='';saveTD();renderTD()};
+  $('tdadd').onclick=addTD;$('tdin').onkeydown=e=>{if(e.key==='Enter')addTD()};
+  $('tdl').onclick=e=>{const d=e.target.closest('[data-del]');if(d){TD.splice(+d.dataset.del,1);saveTD();renderTD()}};
+  $('tdl').onchange=e=>{const c=e.target.closest('[data-i]');if(!c)return;TD[+c.dataset.i].d=c.checked;saveTD();renderTD();if(c.checked){R.chime();toast(pick(['✅ Nice one!','🐾 The pets are proud of you','🎉 One less thing to do']))}};
+  const pick=a=>a[(Math.random()*a.length)|0];
+  // wildlife journal
+  let JR=JSON.parse(localStorage.getItem('pawhouse_journal')||'{}');
+  window.PawJournal=(id,k)=>{const l=JR[id]=JR[id]||[];if(l.includes(k))return;l.push(k);localStorage.setItem('pawhouse_journal',JSON.stringify(JR));
+    const n=Object.values(JR).reduce((a,b)=>a+b.length,0);setTimeout(()=>toast(`📔 New wildlife moment in the journal (${n}/${jTotal()})`),2500)};
+  const jTotal=()=>PawScenes.list.reduce((a,x)=>a+PawWild.count(x.id),0);
+  function renderUtil(){renderQ();segOn('fseg','f',U.flen);segOn('wseg','w',R.env.weather);segOn('sseg','s',sleepEnd?Math.round((sleepEnd-Date.now())/60e3):0);renderTD();
+    $('stats').innerHTML=`<p>🍅 Focus sessions <b>${ST.focus}</b></p><p>⏱️ Focused <b>${ST.mins} min</b></p><p>💗 Pets petted <b>${ST.pets}</b></p><p>🐦 Visitors seen <b>${ST.visits}</b></p>`;
+    $('bonds').innerHTML=R.pets.map(p=>{const b=R.bestFriend(p);return`<p>${esc(p.name)} ❤ <b>${b?esc(b.pet.name):'—'}</b> <small class="mut">${b?b.v:''}</small></p>`}).join('');
+    let tot=0,seen=0;$('journal').innerHTML=PawScenes.list.map(x=>{const n=PawWild.count(x.id),k=(JR[x.id]||[]).length;tot+=n;seen+=k;
+      return`<div class="jr" title="${esc(x.name)}"><span>${x.emoji}</span><i><b style="width:${n?k/n*100:0}%"></b></i><small>${k}/${n}</small></div>`}).join('');$('jtot').textContent=`${seen}/${tot}`}
+  // screenshot / fullscreen / install
+  function shot(){const v=$('room');v.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`pawhouse-${R.G.scene}-${Date.now()}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('📸 Screenshot saved')})}
+  $('shot').onclick=shot;
+  $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})};
+  $('keys').onclick=()=>toast('⌨️ '+KEYS);
+  let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('inst').hidden=false});
+  $('inst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('inst').hidden=true};
+  // offline app (service worker) — only on http(s)
+  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v='+PAW_VER).catch(()=>{}));
   setTimeout(()=>$('hint').style.display='none',14000);
 })();
 </script>
 </body>
 </html>
+

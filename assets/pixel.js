@@ -23,8 +23,8 @@
   const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v/16-.47)*22);
 
   const lo=document.createElement('canvas'),lc=lo.getContext('2d',{willReadFrequently:true});
-  const P={PX:4,w:1,h:1,lo,lc,PAL:HEX.map(h=>'#'+h),dither:true,
-    resize(W,H){this.PX=Math.max(2,Math.min(5,Math.round(Math.min(W,H)/240)));
+  const P={PX:4,bias:0,w:1,h:1,lo,lc,PAL:HEX.map(h=>'#'+h),dither:true,
+    resize(W,H){this.PX=Math.max(2,Math.min(5,Math.round(Math.min(W,H)/240)))+(this.bias||0);
       this.w=Math.ceil(W/this.PX);this.h=Math.ceil(H/this.PX);lo.width=this.w;lo.height=this.h;lc.imageSmoothingEnabled=true},
     // src: full-res canvas (room) or null (scene already drawn into lo); mode: 'palette' | 'rich'
     present(view,vc,src,W,H,mode){
@@ -43,3 +43,4 @@
       vc.imageSmoothingEnabled=false;vc.drawImage(lo,0,0,this.w,this.h,0,0,this.w*this.PX,this.h*this.PX)}};
   window.PawPixel=P;
 })();
+

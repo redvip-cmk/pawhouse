@@ -479,3 +479,4 @@ aaa
       const c=cache[id];if(!c)return;g=ctx;const s=c.s;s.dt=dt*SLOW;s.t=t;s.T=t*SLOW;g.globalAlpha=1;g.globalCompositeOperation='source-over';
       c.sc.draw(s,s.T);if(window.PawWild)PawWild.update(g,s,id,w,h);post(c.sc);if(focus){A(.16);R(0,0,w,h,'#181425');A(1)}}};
 })();
+

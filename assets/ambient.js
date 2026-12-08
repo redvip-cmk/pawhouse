@@ -79,3 +79,4 @@
     get vol(){return S.vol},set vol(v){S.vol=v;save();if(bus)bus.gain.value=v},
     preview(id){ctx();if(a.state==='suspended')a.resume();const n=pick(PawScenes.soundsOf(id));n&&play(n)}};
 })();
+

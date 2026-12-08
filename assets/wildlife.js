@@ -794,14 +794,17 @@ aaa.
       if(state._cur!==id){state._cur=id;A=[];FX=[];s.next=Math.min(s.next,rnd(5,9))}
       const dt=st.dt*(window.PawWild.speed||1),T=st.T;
       if(!A.length){s.next-=dt;if(s.next<=0){if(!s.bag.length){s.bag=shuffle(list.length);if(s.bag[s.bag.length-1]===s.last&&s.bag.length>1)[s.bag[0],s.bag[s.bag.length-1]]=[s.bag[s.bag.length-1],s.bag[0]]}
-        const k=s.bag.pop();s.last=k;try{list[k](st)}catch(e){console.warn(e);A=[]}s.next=rnd(12,24)}}
+        const k=s.bag.pop();s.last=k;try{list[k](st);window.PawJournal&&PawJournal(id,k)}catch(e){console.warn(e);A=[]}s.next=rnd(12,24)}}
       A=A.filter(ac=>stepActor(ac,dt,T));
       A.slice().sort((a,b)=>a.y-b.y).forEach(ac=>{if(ac.wait>0||ac.al<=0)return;const fr=SP[ac.s][ac.anim]||SP[ac.s][Object.keys(SP[ac.s])[0]];
         const f=fr[Math.floor(ac.t*(ac.fps||0))%fr.length]||fr[0],Wd=f[0].length;
         if(ac.shadow&&ac.z<20)shadow(ac.x,ac.y,Wd,ac.al);if(ac.water)ripple(ac.x,ac.y,Wd,T,ac.al);
         drawMap(f,ac.x,ac.y-ac.z,ac.p,ac.d<0,ac.al)});
       drawFX(dt)},
+    // a click on the scene invites the next visitor a little sooner
+    nudge(){const s=state[state._cur];if(s&&!A.length&&s.next>2){s.next=rnd(1.5,3);return true}return false},
     // for testing: force a specific story in the current scene
     play(id,k){const s=state[id];A=[];FX=[];const list=S[id];if(list&&list[k]){const st=PawScenes.sceneState;if(st)list[k](st)}},
     count:id=>(S[id]||[]).length,active:()=>A.length,actors:()=>A.map(a=>[a.s,Math.round(a.x),Math.round(a.y),a.anim,a.i,a.steps.length])};
 })();
+
